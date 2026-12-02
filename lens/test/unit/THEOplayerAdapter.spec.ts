@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LensPlayerFact, LensPlayerProperties } from '@dolby-optiview/lens-sdk';
 import { THEOplayerAdapter } from '../../src/THEOplayerAdapter';
 import { FakeMediaTrack, FakePlayer, FakeTimeRanges } from './FakePlayer';
@@ -140,6 +140,31 @@ describe('THEOplayerAdapter', () => {
         expect(last()).toMatchObject({ type: 'source', source: { contentId: 'live-asset' } });
     });
 
+    it('keeps the default content ID when the provider throws', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        adapter = new THEOplayerAdapter(player.asPlayer, () => {
+            throw new Error('provider bug');
+        });
+        subscribe();
+        const live = { integration: 'google-dai', availabilityType: 'live', assetKey: 'live-asset' };
+        player.setSource({ sources: { ssai: live } as never });
+        expect(last()).toMatchObject({ type: 'source', source: { contentId: 'live-asset' } });
+        expect(warn).toHaveBeenCalled();
+        warn.mockRestore();
+    });
+
+    it('rethrows a provider error when strict', () => {
+        adapter = new THEOplayerAdapter(
+            player.asPlayer,
+            () => {
+                throw new Error('provider bug');
+            },
+            true
+        );
+        subscribe();
+        expect(() => player.setSource({ sources: [HLS] })).toThrow('provider bug');
+    });
+
     it('reports the removal of the source', () => {
         player.source = { sources: [HLS] };
         subscribe();
@@ -202,9 +227,10 @@ describe('THEOplayerAdapter', () => {
         expect(last()).toMatchObject({ type: 'change', properties: { live: true, lowLatency: true } });
     });
 
-    it('reports low latency for a latency configuration or a low-latency protocol', () => {
+    it('reports low latency for a target latency of at most 6 seconds or a low-latency protocol', () => {
         for (const source of [
             { ...HLS, latencyConfiguration: { targetOffset: 3 } },
+            { ...HLS, latencyConfiguration: { targetOffset: 6 } },
             { src: 'https://cdn.example.com/channel.json', type: 'application/vnd.theo.hesp+json' },
             { src: 'stream-name', type: 'millicast' }
         ]) {
@@ -225,6 +251,13 @@ describe('THEOplayerAdapter', () => {
             expect(lastProperties()).not.toHaveProperty('lowLatency');
             unsubscribe();
         }
+    });
+
+    it('leaves low latency unknown for a target latency above 6 seconds', () => {
+        player.source = { sources: [{ ...HLS, latencyConfiguration: { targetOffset: 10 } }] };
+        player.duration = Infinity;
+        subscribe();
+        expect(lastProperties()).not.toHaveProperty('lowLatency');
     });
 
     it('leaves low latency unknown for a live source that does not ask for it', () => {

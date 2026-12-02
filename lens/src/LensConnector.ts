@@ -12,7 +12,7 @@ import { type ContentIdProvider, THEOplayerAdapter } from './THEOplayerAdapter';
 const NAMESPACE = 'theoplayer';
 
 /** THEOplayer's internal `player.cmcd` (11.16.0+, builds with CMCD); it is not in the published typings. */
-interface PlayerCmcd {
+interface CmcdPlayer {
     readonly cmcd?: { lensSessionId: string | undefined };
 }
 
@@ -24,7 +24,8 @@ export interface LensConfiguration extends Omit<LensJoinOptions, 'namespace' | '
     /**
      * Returns the content ID (1-128 printable ASCII) to report for a source. Without it, or when it returns
      * `undefined`, a Google DAI stream is named by its asset key or `contentSourceID/videoID`, and other sources by
-     * the content ID Lens derives from their URL.
+     * the content ID Lens derives from their URL. If it throws, the connector logs it and reports that default, unless
+     * `strict` is set.
      */
     contentId?: ContentIdProvider;
 }
@@ -50,7 +51,7 @@ export class LensConnector {
     readonly adapter: LensPlayerAdapter;
 
     private readonly player: ChromelessPlayer;
-    private readonly removeSessionListener: () => void;
+    private readonly unsubscribeSessionChange: () => void;
     private playerDestroyed = false;
 
     /**
@@ -62,9 +63,9 @@ export class LensConnector {
     constructor(player: ChromelessPlayer, configuration: LensConfiguration = {}) {
         const { contentId, ...joinOptions } = configuration;
         this.player = player;
-        this.adapter = new THEOplayerAdapter(player, contentId);
+        this.adapter = new THEOplayerAdapter(player, contentId, joinOptions.strict);
         this.handle = Lens.join({ ...joinOptions, namespace: NAMESPACE, player: this.adapter });
-        this.removeSessionListener = this.handle.addEventListener('sessionchange', this.onSessionChange);
+        this.unsubscribeSessionChange = this.handle.addEventListener('sessionchange', this.onSessionChange);
         // Registering does not replay the session Lens may already have decided.
         this.linkSession(this.handle.session);
         player.addEventListener('destroy', this.onDestroy);
@@ -75,14 +76,14 @@ export class LensConnector {
      */
     destroy(): void {
         this.player.removeEventListener('destroy', this.onDestroy);
-        this.removeSessionListener();
+        this.unsubscribeSessionChange();
         this.handle.dispose();
         // A destroyed player's getters throw, and it has nothing left to link.
         if (!this.playerDestroyed) this.linkSession(null);
     }
 
     private linkSession(session: LensSession | null): void {
-        const { cmcd } = this.player as PlayerCmcd;
+        const { cmcd } = this.player as CmcdPlayer;
         if (cmcd) cmcd.lensSessionId = session?.sessionId;
     }
 

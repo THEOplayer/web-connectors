@@ -47,6 +47,9 @@ const SUBTITLE_KINDS = ['subtitles', 'captions'];
 
 const LOW_LATENCY_TYPES = ['application/vnd.theo.hesp+json', 'millicast'];
 
+/** The largest target latency, in seconds, that still counts as low latency. */
+const LOW_LATENCY_MAX_TARGET_OFFSET = 6;
+
 function typedSources(description: SourceDescription | undefined): TypedSource[] {
     const sources = description?.sources;
     if (!sources) return [];
@@ -62,13 +65,14 @@ function googleDAIContentId(source: TypedSource | undefined): string | undefined
     return ssai.contentSourceID && ssai.videoID ? `${ssai.contentSourceID}/${ssai.videoID}` : undefined;
 }
 
-/** Explicitly low latency, or a protocol that only plays that way; a THEOlive channel can be either. */
+/** Explicitly low latency, a low target latency, or a protocol that only plays that way; a THEOlive channel can be either. */
 function isLowLatency(source: TypedSource | undefined): boolean {
     if (!source) return false;
     const type = source.type?.toLowerCase() ?? '';
+    const targetOffset = source.latencyConfiguration?.targetOffset;
     return (
         source.lowLatency === true ||
-        source.latencyConfiguration !== undefined ||
+        (typeof targetOffset === 'number' && targetOffset <= LOW_LATENCY_MAX_TARGET_OFFSET) ||
         LOW_LATENCY_TYPES.indexOf(type) !== -1
     );
 }
@@ -111,6 +115,7 @@ export class THEOplayerAdapter implements LensPlayerAdapter {
 
     private readonly player: ChromelessPlayer;
     private readonly contentId: ContentIdProvider | undefined;
+    private readonly strict: boolean;
     private listeners: Array<(fact: LensPlayerFact) => void> = [];
     private description: SourceDescription | undefined;
     private source: LensPlayerSource | null = null;
@@ -124,10 +129,11 @@ export class THEOplayerAdapter implements LensPlayerAdapter {
     private visibilityObserver: VisibilityObserver | undefined;
     private destroyed = false;
 
-    constructor(player: ChromelessPlayer, contentId?: ContentIdProvider) {
+    constructor(player: ChromelessPlayer, contentId?: ContentIdProvider, strict = false) {
         this.player = player;
         this.target = player;
         this.contentId = contentId;
+        this.strict = strict;
     }
 
     subscribe(listener: (fact: LensPlayerFact) => void): () => void {
@@ -227,6 +233,16 @@ export class THEOplayerAdapter implements LensPlayerAdapter {
         for (const listener of this.listeners.slice()) listener(fact);
     }
 
+    private providedContentId(description: SourceDescription): string | undefined {
+        try {
+            return this.contentId?.(description);
+        } catch (error) {
+            if (this.strict) throw error;
+            console.warn('Lens connector: the content ID provider failed; reporting the default content ID', error);
+            return undefined;
+        }
+    }
+
     private announce(typedSource: TypedSource | undefined): void {
         const description = this.player.source;
         this.description = description;
@@ -236,7 +252,7 @@ export class THEOplayerAdapter implements LensPlayerAdapter {
             return;
         }
         const daiContentId = googleDAIContentId(typedSource);
-        const contentId = this.contentId?.(description) || daiContentId;
+        const contentId = this.providedContentId(description) || daiContentId;
         const { preload } = this.player;
         this.source = {
             // A Google DAI source is named by its asset, not by the stream URL it resolves to.
