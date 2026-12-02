@@ -23,7 +23,9 @@ npm install @theoplayer/lens-connector-web @dolby-optiview/lens-sdk
 
 ## Usage
 
-Create one connector per player:
+Create one connector per player, before setting a source, and keep it for the player's lifetime. Lens keeps a session
+open after `ended` until the next source or the player's destroy, so a connector created and destroyed for each
+playback misses the session's last report.
 
 ```javascript
 import { Player } from 'theoplayer';
@@ -55,7 +57,8 @@ carry the Lens session ID as `lsid`.
 ### Content ID
 
 Lens derives the content ID (`cid`) from the source URL. A Google DAI stream is named by its asset key, or by
-`contentSourceID/videoID`. To report your own, return it from `contentId`; return `undefined` to keep the default:
+`contentSourceID/videoID`. To report your own, return it from `contentId`; return `undefined` to keep the default. If
+it throws, the connector logs it and reports the default, unless `strict` is set:
 
 ```javascript
 const lensConnector = new LensConnector(player, {
