@@ -104,6 +104,24 @@ const onSourceChange = () => {
 player.addEventListener('sourcechange', onSourceChange);
 ```
 
+## Live latency and live edge
+
+For live streams, the connector reports two playback metrics to Conviva. They require Conviva JS core SDK 4.9.0 or newer; with an older SDK they are not reported.
+
+* `LIVE_LATENCY`: how far behind live the viewer is, in milliseconds, reported every 5 seconds. It is the player's live latency, which is based on the program date time of the stream. HLS streams without `EXT-X-PROGRAM-DATE-TIME` do not report it.
+* `IS_AT_LIVE_EDGE`: whether the viewer is watching at the live edge (`true`), or has deliberately time-shifted by pausing or seeking back (`false`). It is reported at the start of a live session and on every change. Stalls do not change it.
+
+The viewer is at the live edge while playing within 10 seconds of the live point. You can change this distance with the `liveEdgeThreshold` option, in seconds:
+
+```javascript
+const convivaConfig = {
+    customerKey: 'CUSTOMER_KEY_GOES_HERE',
+    liveEdgeThreshold: 18
+};
+```
+
+Both metrics are paused during client-side ad breaks. Conviva makes them available on request.
+
 ## Usage with Yospace connector
 
 If you have a Yospace SSAI stream and want to also report ad related events to Conviva, you can use this connector in combination with the Yospace connector: [@theoplayer/yospace-connector-web](https://www.npmjs.com/package/@theoplayer/yospace-connector-web)
