@@ -156,8 +156,6 @@ export function calculateStreamType(player: ChromelessPlayer) {
 
 export const DEFAULT_LIVE_EDGE_THRESHOLD = 10;
 
-const MIN_PROGRAM_DATE_TIME = Date.UTC(2000, 0, 1);
-
 const MAX_LIVE_LATENCY = 24 * 60 * 60 * 1000;
 
 const LATENCY_MEASURING_SOURCE_TYPES = ['theolive', 'application/vnd.theo.hesp+json', 'millicast'];
@@ -172,27 +170,16 @@ export function calculateLiveEdgeThreshold(config: ConvivaConfiguration): number
 }
 
 export function calculateLiveLatency(player: ChromelessPlayer, source: TypedSource | undefined): number | undefined {
-    if (player.duration !== Infinity) {
-        return undefined;
-    }
     const programDateTime = player.currentProgramDateTime?.getTime();
-    if (programDateTime === undefined) {
-        const sourceType = source?.type?.toLowerCase() ?? '';
-        if (LATENCY_MEASURING_SOURCE_TYPES.indexOf(sourceType) === -1) {
-            return undefined;
-        }
-    } else if (!(programDateTime >= MIN_PROGRAM_DATE_TIME)) {
+    const measuresLatency = LATENCY_MEASURING_SOURCE_TYPES.indexOf(source?.type ?? '') !== -1;
+    if (player.duration !== Infinity || (programDateTime === undefined && !measuresLatency)) {
         return undefined;
     }
     const currentLatency = player.latency?.currentLatency;
-    let latency = NaN;
-    if (typeof currentLatency === 'number') {
-        latency = currentLatency * 1000;
-    } else if (programDateTime !== undefined) {
-        latency = Date.now() - programDateTime;
-    }
-    const roundedLatency = Math.round(latency);
-    return roundedLatency > 0 && roundedLatency <= MAX_LIVE_LATENCY ? roundedLatency : undefined;
+    const latency = Math.round(
+        typeof currentLatency === 'number' ? currentLatency * 1000 : Date.now() - (programDateTime ?? NaN)
+    );
+    return latency > 0 && latency <= MAX_LIVE_LATENCY ? latency : undefined;
 }
 
 export function calculateIsAtLiveEdge(player: ChromelessPlayer, threshold: number): boolean | undefined {
