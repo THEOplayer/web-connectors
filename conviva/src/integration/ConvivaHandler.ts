@@ -3,6 +3,7 @@ import type {
     CurrentSourceChangeEvent,
     ErrorEvent,
     SourceDescription,
+    TypedSource,
     VideoQuality
 } from 'theoplayer';
 import {
@@ -23,13 +24,16 @@ import {
     collectDefaultDeviceMetadata,
     collectPlaybackConfigMetadata,
     collectPlayerInfo,
-    collectAdDescriptionMetadata
+    collectAdDescriptionMetadata,
+    calculateLiveEdgeThreshold,
+    supportsLiveMetrics
 } from '../utils/Utils';
 import { AdReporter } from './ads/AdReporter';
 import { YospaceAdReporter } from './ads/YospaceAdReporter';
 import { UplynkAdReporter } from './ads/UplynkAdReporter';
 import { ErrorReportBuilder } from '../utils/ErrorReportBuilder';
 import { THEOliveReporter } from './theolive/THEOliveReporter';
+import { LiveReporter } from './live/LiveReporter';
 
 enum CustomConstants {
     ENCODING_TYPE = 'encoding_type'
@@ -62,8 +66,10 @@ export class ConvivaHandler {
     private THEOliveReporter: THEOliveReporter | undefined;
     private yospaceAdReporter: YospaceAdReporter | undefined;
     private uplynkAdReporter: UplynkAdReporter | undefined;
+    private liveReporter: LiveReporter | undefined;
 
     private currentSource: SourceDescription | undefined;
+    private currentTypedSource: TypedSource | undefined;
     private playbackRequested: boolean = false;
 
     private yospaceConnector: YospaceConnector | undefined;
@@ -268,6 +274,14 @@ export class ConvivaHandler {
             }
             this.convivaVideoAnalytics!.reportPlaybackRequested(this.convivaMetadata);
             this.reportMetadata();
+            if (supportsLiveMetrics()) {
+                this.liveReporter = new LiveReporter(
+                    this.player,
+                    this.convivaVideoAnalytics!,
+                    calculateLiveEdgeThreshold(this.convivaConfig),
+                    () => this.currentTypedSource
+                );
+            }
         }
     }
 
@@ -385,10 +399,12 @@ export class ConvivaHandler {
     private readonly onSourceChange = () => {
         this.maybeReportPlaybackEnded();
         this.currentSource = this.player.source;
+        this.currentTypedSource = undefined;
         this.customMetadata = {};
     };
 
     private readonly onCurrentSourceChange = (event: CurrentSourceChangeEvent) => {
+        this.currentTypedSource = event.currentSource;
         // Do not override `encoding_type` value if already set by the customer.
         const configuredEncodingType =
             this.customMetadata[CustomConstants.ENCODING_TYPE] ?? this.convivaMetadata[CustomConstants.ENCODING_TYPE];
@@ -420,10 +436,12 @@ export class ConvivaHandler {
         this.uplynkAdReporter?.destroy();
         this.yospaceAdReporter?.destroy();
         this.THEOliveReporter?.destroy();
+        this.liveReporter?.destroy();
         this.adReporter = undefined;
         this.uplynkAdReporter = undefined;
         this.yospaceAdReporter = undefined;
         this.THEOliveReporter = undefined;
+        this.liveReporter = undefined;
 
         this.convivaAdAnalytics?.release();
         this.convivaVideoAnalytics?.release();
