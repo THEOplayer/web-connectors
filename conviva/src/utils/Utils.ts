@@ -154,6 +154,55 @@ export function calculateStreamType(player: ChromelessPlayer) {
     }
 }
 
+export const DEFAULT_LIVE_EDGE_THRESHOLD = 10;
+
+const MIN_PROGRAM_DATE_TIME = Date.UTC(2000, 0, 1);
+
+const MAX_LIVE_LATENCY = 24 * 60 * 60 * 1000;
+
+const LATENCY_MEASURING_SOURCE_TYPES = ['theolive', 'application/vnd.theo.hesp+json', 'millicast'];
+
+export function supportsLiveMetrics(): boolean {
+    return Constants.Playback.LIVE_LATENCY !== undefined && Constants.Playback.IS_AT_LIVE_EDGE !== undefined;
+}
+
+export function calculateLiveEdgeThreshold(config: ConvivaConfiguration): number {
+    const threshold = config.liveEdgeThreshold;
+    return threshold !== undefined && threshold >= 0 && isFinite(threshold) ? threshold : DEFAULT_LIVE_EDGE_THRESHOLD;
+}
+
+export function calculateLiveLatency(player: ChromelessPlayer, source: TypedSource | undefined): number | undefined {
+    if (player.duration !== Infinity) {
+        return undefined;
+    }
+    const programDateTime = player.currentProgramDateTime?.getTime();
+    if (programDateTime === undefined) {
+        const sourceType = source?.type?.toLowerCase() ?? '';
+        if (LATENCY_MEASURING_SOURCE_TYPES.indexOf(sourceType) === -1) {
+            return undefined;
+        }
+    } else if (!(programDateTime >= MIN_PROGRAM_DATE_TIME)) {
+        return undefined;
+    }
+    const currentLatency = player.latency?.currentLatency;
+    let latency = NaN;
+    if (typeof currentLatency === 'number') {
+        latency = currentLatency * 1000;
+    } else if (programDateTime !== undefined) {
+        latency = Date.now() - programDateTime;
+    }
+    const roundedLatency = Math.round(latency);
+    return roundedLatency > 0 && roundedLatency <= MAX_LIVE_LATENCY ? roundedLatency : undefined;
+}
+
+export function calculateIsAtLiveEdge(player: ChromelessPlayer, threshold: number): boolean | undefined {
+    const { seekable } = player;
+    if (player.duration !== Infinity || seekable.length === 0) {
+        return undefined;
+    }
+    return !player.paused && seekable.end(seekable.length - 1) - player.currentTime <= threshold;
+}
+
 export function calculateEncodingType(source: TypedSource | undefined): string | null {
     switch (source?.type) {
         case EncodingType.DASH:
