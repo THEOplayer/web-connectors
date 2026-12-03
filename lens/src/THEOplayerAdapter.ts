@@ -125,6 +125,7 @@ export class THEOplayerAdapter implements LensPlayerAdapter {
     private live: boolean | undefined;
     private bufferStable: boolean | undefined;
     private hasMediaData: boolean | undefined;
+    private sourceHasMedia = false;
     private inView: boolean | undefined;
     private visibilityObserver: VisibilityObserver | undefined;
     private destroyed = false;
@@ -151,8 +152,9 @@ export class THEOplayerAdapter implements LensPlayerAdapter {
     snapshot(): LensPlayerSnapshot {
         const { player } = this;
         const { metrics } = player;
+        if (this.source && !this.sourceHasMedia && this.hasMedia()) this.sourceHasMedia = true;
         const dateTime = player.currentProgramDateTime?.getTime();
-        const throughput = metrics.currentBandwidthEstimate;
+        const throughput = this.sourceHasMedia ? metrics.currentBandwidthEstimate : 0;
         return {
             currentTime: player.currentTime,
             paused: player.paused,
@@ -325,10 +327,21 @@ export class THEOplayerAdapter implements LensPlayerAdapter {
         return true;
     }
 
+    private hasMedia(): boolean {
+        const { player } = this;
+        if (player.readyState >= HAVE_CURRENT_DATA) return true;
+        const { buffered } = player;
+        for (let i = 0; i < buffered.length; i++) {
+            if (buffered.end(i) > buffered.start(i)) return true;
+        }
+        return false;
+    }
+
     private updateReadiness(): boolean {
         const { readyState } = this.player;
         const bufferStable = this.source ? readyState >= HAVE_ENOUGH_DATA : undefined;
         const hasMediaData = this.source ? readyState >= HAVE_CURRENT_DATA : undefined;
+        if (hasMediaData) this.sourceHasMedia = true;
         if (bufferStable === this.bufferStable && hasMediaData === this.hasMediaData) return false;
         this.bufferStable = bufferStable;
         this.hasMediaData = hasMediaData;
@@ -365,7 +378,10 @@ export class THEOplayerAdapter implements LensPlayerAdapter {
 
     /** `duration` still holds the previous source's until `durationchange`; `readyState` is already reset. */
     private emitSource(continuation: boolean): void {
-        if (!continuation) this.playRequested = false;
+        if (!continuation) {
+            this.playRequested = false;
+            this.sourceHasMedia = false;
+        }
         this.live = undefined;
         this.updateReadiness();
         this.emit({

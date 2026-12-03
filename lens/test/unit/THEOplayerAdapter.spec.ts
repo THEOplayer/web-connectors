@@ -430,6 +430,24 @@ describe('THEOplayerAdapter', () => {
         });
     });
 
+    it('holds back measured throughput on a new source until media data arrives', () => {
+        player.source = { sources: [HLS] };
+        player.buffered = new FakeTimeRanges([[0, 10]]);
+        player.metrics.currentBandwidthEstimate = 5_000_000;
+        subscribe();
+        expect(adapter.snapshot().measuredThroughput).toBe(5_000_000);
+
+        player.buffered = new FakeTimeRanges([]);
+        player.readyState = 0;
+        player.source = { sources: [{ src: 'https://cdn.example/missing.m3u8' }] };
+        player.dispatch('sourcechange');
+        expect(adapter.snapshot().measuredThroughput).toBeUndefined();
+
+        player.readyState = 2;
+        player.dispatch('readystatechange');
+        expect(adapter.snapshot().measuredThroughput).toBe(5_000_000);
+    });
+
     it('stops observing the player once unsubscribed', () => {
         player.videoTracks.add(new FakeMediaTrack(1, true));
         subscribe();
