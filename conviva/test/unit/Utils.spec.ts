@@ -119,13 +119,10 @@ describe('calculateLiveLatency', () => {
         expect(calculateLiveLatency(fakePlayer({ currentLatency: 8 }))).toBeUndefined();
     });
 
-    it('reports nothing for an invalid program date time', () => {
-        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(NaN) }))).toBeUndefined();
-    });
-
-    it('reports nothing for a latency of zero or less', () => {
-        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(now) }))).toBeUndefined();
-        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(now + 2000) }))).toBeUndefined();
+    it('passes invalid latencies on, for the Conviva SDK to reject', () => {
+        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(now) }))).toBe(0);
+        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(now + 2000) }))).toBe(-2000);
+        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(NaN) }))).toBeNaN();
     });
 });
 

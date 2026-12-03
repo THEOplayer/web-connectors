@@ -171,8 +171,7 @@ export function calculateLiveLatency(player: ChromelessPlayer): number | undefin
         return undefined;
     }
     const currentLatency = player.latency?.currentLatency;
-    const latency = Math.round(currentLatency !== undefined ? currentLatency * 1000 : Date.now() - programDateTime);
-    return latency > 0 ? latency : undefined;
+    return Math.round(currentLatency !== undefined ? currentLatency * 1000 : Date.now() - programDateTime);
 }
 
 export function calculateIsAtLiveEdge(player: ChromelessPlayer, threshold: number): boolean | undefined {
