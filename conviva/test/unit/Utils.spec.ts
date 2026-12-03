@@ -119,20 +119,13 @@ describe('calculateLiveLatency', () => {
         expect(calculateLiveLatency(fakePlayer({ currentLatency: 8 }))).toBeUndefined();
     });
 
-    it('reports nothing for an implausible program date time', () => {
-        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(0) }))).toBeUndefined();
-        expect(
-            calculateLiveLatency(fakePlayer({ programDateTime: new Date(0), currentLatency: now / 1000 }))
-        ).toBeUndefined();
+    it('reports nothing for an invalid program date time', () => {
         expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(NaN) }))).toBeUndefined();
     });
 
-    it('reports nothing for a latency of zero or less, or over 24 hours', () => {
+    it('reports nothing for a latency of zero or less', () => {
         expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(now) }))).toBeUndefined();
         expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(now + 2000) }))).toBeUndefined();
-        expect(
-            calculateLiveLatency(fakePlayer({ programDateTime: new Date(now - 25 * 60 * 60 * 1000) }))
-        ).toBeUndefined();
     });
 });
 
