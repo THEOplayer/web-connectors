@@ -2,6 +2,7 @@ import type { ChromelessPlayer, TypedSource } from 'theoplayer';
 import { Constants, type VideoAnalytics } from '../../utils/ConvivaSdk';
 import { calculateAdType, calculateIsAtLiveEdge, calculateLiveLatency } from '../../utils/Utils';
 
+// Conviva recommends reporting LIVE_LATENCY every 5 seconds.
 const LIVE_LATENCY_INTERVAL = 5000;
 
 export class LiveReporter {
