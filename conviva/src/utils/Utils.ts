@@ -158,8 +158,6 @@ export const DEFAULT_LIVE_EDGE_THRESHOLD = 10;
 
 const MAX_LIVE_LATENCY = 24 * 60 * 60 * 1000;
 
-const LATENCY_MEASURING_SOURCE_TYPES = ['theolive', 'application/vnd.theo.hesp+json', 'millicast'];
-
 export function supportsLiveMetrics(): boolean {
     return Constants.Playback.LIVE_LATENCY !== undefined && Constants.Playback.IS_AT_LIVE_EDGE !== undefined;
 }
@@ -169,15 +167,14 @@ export function calculateLiveEdgeThreshold(config: ConvivaConfiguration): number
     return threshold !== undefined && threshold >= 0 && isFinite(threshold) ? threshold : DEFAULT_LIVE_EDGE_THRESHOLD;
 }
 
-export function calculateLiveLatency(player: ChromelessPlayer, source: TypedSource | undefined): number | undefined {
+export function calculateLiveLatency(player: ChromelessPlayer): number | undefined {
     const programDateTime = player.currentProgramDateTime?.getTime();
-    const measuresLatency = LATENCY_MEASURING_SOURCE_TYPES.indexOf(source?.type ?? '') !== -1;
-    if (player.duration !== Infinity || (programDateTime === undefined && !measuresLatency)) {
+    if (player.duration !== Infinity || programDateTime === undefined) {
         return undefined;
     }
     const currentLatency = player.latency?.currentLatency;
     const latency = Math.round(
-        typeof currentLatency === 'number' ? currentLatency * 1000 : Date.now() - (programDateTime ?? NaN)
+        typeof currentLatency === 'number' ? currentLatency * 1000 : Date.now() - programDateTime
     );
     return latency > 0 && latency <= MAX_LIVE_LATENCY ? latency : undefined;
 }

@@ -3,7 +3,6 @@ import type {
     CurrentSourceChangeEvent,
     ErrorEvent,
     SourceDescription,
-    TypedSource,
     VideoQuality
 } from 'theoplayer';
 import {
@@ -69,7 +68,6 @@ export class ConvivaHandler {
     private liveReporter: LiveReporter | undefined;
 
     private currentSource: SourceDescription | undefined;
-    private currentTypedSource: TypedSource | undefined;
     private playbackRequested: boolean = false;
 
     private yospaceConnector: YospaceConnector | undefined;
@@ -278,8 +276,7 @@ export class ConvivaHandler {
                 this.liveReporter = new LiveReporter(
                     this.player,
                     this.convivaVideoAnalytics!,
-                    calculateLiveEdgeThreshold(this.convivaConfig),
-                    () => this.currentTypedSource
+                    calculateLiveEdgeThreshold(this.convivaConfig)
                 );
             }
         }
@@ -399,12 +396,10 @@ export class ConvivaHandler {
     private readonly onSourceChange = () => {
         this.maybeReportPlaybackEnded();
         this.currentSource = this.player.source;
-        this.currentTypedSource = undefined;
         this.customMetadata = {};
     };
 
     private readonly onCurrentSourceChange = (event: CurrentSourceChangeEvent) => {
-        this.currentTypedSource = event.currentSource;
         // Do not override `encoding_type` value if already set by the customer.
         const configuredEncodingType =
             this.customMetadata[CustomConstants.ENCODING_TYPE] ?? this.convivaMetadata[CustomConstants.ENCODING_TYPE];

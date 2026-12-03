@@ -1,4 +1,4 @@
-import type { ChromelessPlayer, TypedSource } from 'theoplayer';
+import type { ChromelessPlayer } from 'theoplayer';
 import { Constants, type VideoAnalytics } from '../../utils/ConvivaSdk';
 import { calculateAdType, calculateIsAtLiveEdge, calculateLiveLatency } from '../../utils/Utils';
 
@@ -9,20 +9,13 @@ export class LiveReporter {
     private readonly player: ChromelessPlayer;
     private readonly convivaVideoAnalytics: VideoAnalytics;
     private readonly liveEdgeThreshold: number;
-    private readonly currentSource: () => TypedSource | undefined;
     private isAtLiveEdge: boolean | undefined;
     private liveLatencyTimer: ReturnType<typeof setInterval> | undefined;
 
-    constructor(
-        player: ChromelessPlayer,
-        videoAnalytics: VideoAnalytics,
-        liveEdgeThreshold: number,
-        currentSource: () => TypedSource | undefined
-    ) {
+    constructor(player: ChromelessPlayer, videoAnalytics: VideoAnalytics, liveEdgeThreshold: number) {
         this.player = player;
         this.convivaVideoAnalytics = videoAnalytics;
         this.liveEdgeThreshold = liveEdgeThreshold;
-        this.currentSource = currentSource;
         this.addEventListeners();
         this.liveLatencyTimer = setInterval(this.reportLiveLatency, LIVE_LATENCY_INTERVAL);
         this.updateLiveEdge();
@@ -37,7 +30,7 @@ export class LiveReporter {
         if (this.isInClientSideAdBreak()) {
             return;
         }
-        const latency = calculateLiveLatency(this.player, this.currentSource());
+        const latency = calculateLiveLatency(this.player);
         if (latency !== undefined) {
             this.convivaVideoAnalytics.reportPlaybackMetric(Constants.Playback.LIVE_LATENCY, latency);
         }

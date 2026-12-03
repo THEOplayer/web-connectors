@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AdBreak, ChromelessPlayer, TypedSource } from 'theoplayer';
+import type { AdBreak, ChromelessPlayer } from 'theoplayer';
 import { LiveReporter } from '../../src/integration/live/LiveReporter';
 import { Constants, type VideoAnalytics } from '../../src/utils/ConvivaSdk';
 
@@ -43,13 +43,12 @@ class FakePlayer {
 
 describe('LiveReporter', () => {
     const now = Date.UTC(2026, 11, 3, 12, 0, 0);
-    const hls: TypedSource = { src: 'stream.m3u8', type: 'application/x-mpegurl' };
     let player: FakePlayer;
     let videoAnalytics: VideoAnalytics;
     let reporter: LiveReporter | undefined;
 
     function createReporter(threshold = 10) {
-        reporter = new LiveReporter(player as unknown as ChromelessPlayer, videoAnalytics, threshold, () => hls);
+        reporter = new LiveReporter(player as unknown as ChromelessPlayer, videoAnalytics, threshold);
     }
 
     function liveEdgeReports(): boolean[] {
@@ -190,7 +189,7 @@ describe('LiveReporter', () => {
             expect(latencyReports()).toEqual([8000, 13000]);
         });
 
-        it('reports nothing without a program date time on HLS', () => {
+        it('reports nothing without a program date time', () => {
             player.latency.currentLatency = 8;
             createReporter();
             vi.advanceTimersByTime(10000);

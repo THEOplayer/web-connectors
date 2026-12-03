@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ChromelessPlayer, Interstitial, TypedSource } from 'theoplayer';
+import type { ChromelessPlayer, Interstitial } from 'theoplayer';
 import {
     calculateIsAtLiveEdge,
     calculateLiveEdgeThreshold,
@@ -90,7 +90,6 @@ describe('calculateLiveEdgeThreshold', () => {
 
 describe('calculateLiveLatency', () => {
     const now = Date.UTC(2026, 11, 3, 12, 0, 0);
-    const hls: TypedSource = { src: 'stream.m3u8', type: 'application/x-mpegurl' };
 
     beforeEach(() => {
         vi.useFakeTimers();
@@ -103,47 +102,36 @@ describe('calculateLiveLatency', () => {
 
     it('uses the player latency in whole milliseconds', () => {
         const player = fakePlayer({ programDateTime: new Date(now - 9000), currentLatency: 8.2346 });
-        expect(calculateLiveLatency(player, hls)).toBe(8235);
+        expect(calculateLiveLatency(player)).toBe(8235);
     });
 
     it('falls back to the program date time without player latency', () => {
         const player = fakePlayer({ programDateTime: new Date(now - 7500) });
-        expect(calculateLiveLatency(player, hls)).toBe(7500);
+        expect(calculateLiveLatency(player)).toBe(7500);
     });
 
     it('reports nothing for VOD or an unknown duration', () => {
-        expect(calculateLiveLatency(fakePlayer({ duration: 600, currentLatency: 8 }), hls)).toBeUndefined();
-        expect(calculateLiveLatency(fakePlayer({ duration: NaN, currentLatency: 8 }), hls)).toBeUndefined();
+        expect(calculateLiveLatency(fakePlayer({ duration: 600, currentLatency: 8 }))).toBeUndefined();
+        expect(calculateLiveLatency(fakePlayer({ duration: NaN, currentLatency: 8 }))).toBeUndefined();
     });
 
     it('reports nothing without a program date time, as the player only estimates the latency', () => {
-        expect(calculateLiveLatency(fakePlayer({ currentLatency: 8 }), hls)).toBeUndefined();
-        expect(calculateLiveLatency(fakePlayer({ currentLatency: 8 }), undefined)).toBeUndefined();
-    });
-
-    it('uses the player latency without a program date time for protocols that measure it', () => {
-        expect(calculateLiveLatency(fakePlayer({ currentLatency: 1.5 }), { src: 'id', type: 'theolive' })).toBe(1500);
-        expect(
-            calculateLiveLatency(fakePlayer({ currentLatency: 2 }), {
-                src: 'stream.json',
-                type: 'application/vnd.theo.hesp+json'
-            })
-        ).toBe(2000);
+        expect(calculateLiveLatency(fakePlayer({ currentLatency: 8 }))).toBeUndefined();
     });
 
     it('reports nothing for an implausible program date time', () => {
-        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(0) }), hls)).toBeUndefined();
+        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(0) }))).toBeUndefined();
         expect(
-            calculateLiveLatency(fakePlayer({ programDateTime: new Date(0), currentLatency: now / 1000 }), hls)
+            calculateLiveLatency(fakePlayer({ programDateTime: new Date(0), currentLatency: now / 1000 }))
         ).toBeUndefined();
-        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(NaN) }), hls)).toBeUndefined();
+        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(NaN) }))).toBeUndefined();
     });
 
     it('reports nothing for a latency of zero or less, or over 24 hours', () => {
-        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(now) }), hls)).toBeUndefined();
-        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(now + 2000) }), hls)).toBeUndefined();
+        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(now) }))).toBeUndefined();
+        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(now + 2000) }))).toBeUndefined();
         expect(
-            calculateLiveLatency(fakePlayer({ programDateTime: new Date(now - 25 * 60 * 60 * 1000) }), hls)
+            calculateLiveLatency(fakePlayer({ programDateTime: new Date(now - 25 * 60 * 60 * 1000) }))
         ).toBeUndefined();
     });
 });
