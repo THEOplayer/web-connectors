@@ -260,10 +260,6 @@ export class AdReporter {
         );
     }
 
-    reset(): void {
-        this.adBreakCounter = 0;
-    }
-
     destroy(): void {
         if (this.currentAdBreak) {
             this.onAdBreakEnd();
