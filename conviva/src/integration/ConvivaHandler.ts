@@ -24,7 +24,6 @@ import {
     collectPlaybackConfigMetadata,
     collectPlayerInfo,
     collectAdDescriptionMetadata,
-    calculateLiveEdgeThreshold,
     supportsLiveMetrics
 } from '../utils/Utils';
 import { AdReporter } from './ads/AdReporter';
@@ -43,13 +42,6 @@ export interface ConvivaConfiguration {
     debug?: boolean;
     gatewayUrl?: string;
     deviceMetadata?: ConvivaDeviceMetadata;
-    /**
-     * The maximum distance, in seconds, from the live point at which a viewer of a live stream is still reported
-     * as being at the live edge (`IS_AT_LIVE_EDGE`).
-     *
-     * @defaultValue `10`
-     */
-    liveEdgeThreshold?: number;
 }
 
 export class ConvivaHandler {
@@ -273,11 +265,7 @@ export class ConvivaHandler {
             this.convivaVideoAnalytics!.reportPlaybackRequested(this.convivaMetadata);
             this.reportMetadata();
             if (supportsLiveMetrics()) {
-                this.liveReporter = new LiveReporter(
-                    this.player,
-                    this.convivaVideoAnalytics!,
-                    calculateLiveEdgeThreshold(this.convivaConfig)
-                );
+                this.liveReporter = new LiveReporter(this.player, this.convivaVideoAnalytics!);
             }
         }
     }

@@ -47,8 +47,8 @@ describe('LiveReporter', () => {
     let videoAnalytics: VideoAnalytics;
     let reporter: LiveReporter | undefined;
 
-    function createReporter(threshold = 10) {
-        reporter = new LiveReporter(player as unknown as ChromelessPlayer, videoAnalytics, threshold);
+    function createReporter() {
+        reporter = new LiveReporter(player as unknown as ChromelessPlayer, videoAnalytics);
     }
 
     function liveEdgeReports(): boolean[] {
@@ -146,12 +146,6 @@ describe('LiveReporter', () => {
             player.dispatch('waiting');
             player.dispatch('playing');
             vi.advanceTimersByTime(30000);
-            expect(liveEdgeReports()).toEqual([true]);
-        });
-
-        it('uses the configured threshold', () => {
-            player.seekableEnd = 115;
-            createReporter(18);
             expect(liveEdgeReports()).toEqual([true]);
         });
 

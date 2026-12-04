@@ -2,9 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChromelessPlayer, Interstitial } from 'theoplayer';
 import {
     calculateIsAtLiveEdge,
-    calculateLiveEdgeThreshold,
     calculateLiveLatency,
-    DEFAULT_LIVE_EDGE_THRESHOLD,
     isPastInterstitial,
     supportsLiveMetrics
 } from '../../src/utils/Utils';
@@ -70,24 +68,6 @@ describe('supportsLiveMetrics', () => {
     });
 });
 
-describe('calculateLiveEdgeThreshold', () => {
-    it('defaults to 10 seconds', () => {
-        expect(DEFAULT_LIVE_EDGE_THRESHOLD).toBe(10);
-        expect(calculateLiveEdgeThreshold({ customerKey: 'key' })).toBe(10);
-    });
-
-    it('uses a configured threshold', () => {
-        expect(calculateLiveEdgeThreshold({ customerKey: 'key', liveEdgeThreshold: 18 })).toBe(18);
-        expect(calculateLiveEdgeThreshold({ customerKey: 'key', liveEdgeThreshold: 0 })).toBe(0);
-    });
-
-    it('ignores an invalid threshold', () => {
-        expect(calculateLiveEdgeThreshold({ customerKey: 'key', liveEdgeThreshold: -1 })).toBe(10);
-        expect(calculateLiveEdgeThreshold({ customerKey: 'key', liveEdgeThreshold: NaN })).toBe(10);
-        expect(calculateLiveEdgeThreshold({ customerKey: 'key', liveEdgeThreshold: Infinity })).toBe(10);
-    });
-});
-
 describe('calculateLiveLatency', () => {
     const now = Date.UTC(2026, 11, 3, 12, 0, 0);
 
@@ -128,22 +108,21 @@ describe('calculateLiveLatency', () => {
 
 describe('calculateIsAtLiveEdge', () => {
     it('is true within the threshold of the live point', () => {
-        expect(calculateIsAtLiveEdge(fakePlayer({ currentTime: 100, seekableEnd: 104 }), 10)).toBe(true);
-        expect(calculateIsAtLiveEdge(fakePlayer({ currentTime: 100, seekableEnd: 110 }), 10)).toBe(true);
+        expect(calculateIsAtLiveEdge(fakePlayer({ currentTime: 100, seekableEnd: 104 }))).toBe(true);
+        expect(calculateIsAtLiveEdge(fakePlayer({ currentTime: 100, seekableEnd: 110 }))).toBe(true);
     });
 
     it('is false beyond the threshold', () => {
-        expect(calculateIsAtLiveEdge(fakePlayer({ currentTime: 100, seekableEnd: 110.5 }), 10)).toBe(false);
-        expect(calculateIsAtLiveEdge(fakePlayer({ currentTime: 100, seekableEnd: 104 }), 2)).toBe(false);
+        expect(calculateIsAtLiveEdge(fakePlayer({ currentTime: 100, seekableEnd: 110.5 }))).toBe(false);
     });
 
     it('is false while paused', () => {
-        expect(calculateIsAtLiveEdge(fakePlayer({ currentTime: 100, seekableEnd: 101, paused: true }), 10)).toBe(false);
+        expect(calculateIsAtLiveEdge(fakePlayer({ currentTime: 100, seekableEnd: 101, paused: true }))).toBe(false);
     });
 
     it('is unknown for VOD, an unknown duration or an empty seekable range', () => {
-        expect(calculateIsAtLiveEdge(fakePlayer({ duration: 600, seekableEnd: 600 }), 10)).toBeUndefined();
-        expect(calculateIsAtLiveEdge(fakePlayer({ duration: NaN, seekableEnd: 100 }), 10)).toBeUndefined();
-        expect(calculateIsAtLiveEdge(fakePlayer({}), 10)).toBeUndefined();
+        expect(calculateIsAtLiveEdge(fakePlayer({ duration: 600, seekableEnd: 600 }))).toBeUndefined();
+        expect(calculateIsAtLiveEdge(fakePlayer({ duration: NaN, seekableEnd: 100 }))).toBeUndefined();
+        expect(calculateIsAtLiveEdge(fakePlayer({}))).toBeUndefined();
     });
 });

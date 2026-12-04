@@ -8,14 +8,12 @@ const LIVE_LATENCY_INTERVAL = 5000;
 export class LiveReporter {
     private readonly player: ChromelessPlayer;
     private readonly convivaVideoAnalytics: VideoAnalytics;
-    private readonly liveEdgeThreshold: number;
     private isAtLiveEdge: boolean | undefined;
     private liveLatencyTimer: ReturnType<typeof setInterval> | undefined;
 
-    constructor(player: ChromelessPlayer, videoAnalytics: VideoAnalytics, liveEdgeThreshold: number) {
+    constructor(player: ChromelessPlayer, videoAnalytics: VideoAnalytics) {
         this.player = player;
         this.convivaVideoAnalytics = videoAnalytics;
-        this.liveEdgeThreshold = liveEdgeThreshold;
         this.addEventListeners();
         this.liveLatencyTimer = setInterval(this.reportLiveLatency, LIVE_LATENCY_INTERVAL);
         this.updateLiveEdge();
@@ -37,7 +35,7 @@ export class LiveReporter {
     };
 
     private updateLiveEdge(): void {
-        const isAtLiveEdge = calculateIsAtLiveEdge(this.player, this.liveEdgeThreshold);
+        const isAtLiveEdge = calculateIsAtLiveEdge(this.player);
         if (isAtLiveEdge === undefined || isAtLiveEdge === this.isAtLiveEdge || this.isInClientSideAdBreak()) {
             return;
         }

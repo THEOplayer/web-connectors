@@ -154,15 +154,10 @@ export function calculateStreamType(player: ChromelessPlayer) {
     }
 }
 
-export const DEFAULT_LIVE_EDGE_THRESHOLD = 10;
+const LIVE_EDGE_THRESHOLD = 10;
 
 export function supportsLiveMetrics(): boolean {
     return Constants.Playback.LIVE_LATENCY !== undefined && Constants.Playback.IS_AT_LIVE_EDGE !== undefined;
-}
-
-export function calculateLiveEdgeThreshold(config: ConvivaConfiguration): number {
-    const threshold = config.liveEdgeThreshold;
-    return threshold !== undefined && threshold >= 0 && isFinite(threshold) ? threshold : DEFAULT_LIVE_EDGE_THRESHOLD;
 }
 
 export function calculateLiveLatency(player: ChromelessPlayer): number | undefined {
@@ -174,12 +169,12 @@ export function calculateLiveLatency(player: ChromelessPlayer): number | undefin
     return Math.round(currentLatency !== undefined ? currentLatency * 1000 : Date.now() - programDateTime);
 }
 
-export function calculateIsAtLiveEdge(player: ChromelessPlayer, threshold: number): boolean | undefined {
+export function calculateIsAtLiveEdge(player: ChromelessPlayer): boolean | undefined {
     const { seekable } = player;
     if (player.duration !== Infinity || seekable.length === 0) {
         return undefined;
     }
-    return !player.paused && seekable.end(seekable.length - 1) - player.currentTime <= threshold;
+    return !player.paused && seekable.end(seekable.length - 1) - player.currentTime <= LIVE_EDGE_THRESHOLD;
 }
 
 export function calculateEncodingType(source: TypedSource | undefined): string | null {
