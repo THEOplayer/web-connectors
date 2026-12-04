@@ -43,6 +43,8 @@ First you need to define the Conviva metadata and configuration:
     };
 ```
 
+Set `debug` to `true` to send Conviva data to the gateway configured with `gatewayUrl` (for example a Conviva test gateway) together with debug logging; use this for testing only. With `debug: false` the Conviva production gateway is used and `gatewayUrl` is ignored.
+
 Optionally, you can include device metadata in the ConvivaConfiguration object. Note that `SCREEN_RESOLUTION_WIDTH`, `SCREEN_RESOLUTION_HEIGHT` and `SCREEN_RESOLUTION_SCALE_FACTOR` are the only fields that Conviva will auto-collect on most web-based platforms.
 
 ```typescript
