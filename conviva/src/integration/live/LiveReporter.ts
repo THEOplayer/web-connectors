@@ -16,7 +16,9 @@ export class LiveReporter {
         this.convivaVideoAnalytics = videoAnalytics;
         this.addEventListeners();
         this.liveLatencyTimer = setInterval(this.reportLiveLatency, LIVE_LATENCY_INTERVAL);
-        this.updateLiveEdge();
+        if (!player.paused && player.readyState >= 3 /*HAVE_FUTURE_DATA*/) {
+            this.updateLiveEdge();
+        }
     }
 
     private isInClientSideAdBreak(): boolean {
@@ -43,12 +45,6 @@ export class LiveReporter {
         this.convivaVideoAnalytics.reportPlaybackMetric(Constants.Playback.IS_AT_LIVE_EDGE, isAtLiveEdge);
     }
 
-    private readonly onLiveKnown = () => {
-        if (this.isAtLiveEdge === undefined) {
-            this.updateLiveEdge();
-        }
-    };
-
     private readonly onPause = () => {
         this.updateLiveEdge();
     };
@@ -66,16 +62,12 @@ export class LiveReporter {
     };
 
     private addEventListeners(): void {
-        this.player.addEventListener('durationchange', this.onLiveKnown);
-        this.player.addEventListener('loadedmetadata', this.onLiveKnown);
         this.player.addEventListener('pause', this.onPause);
         this.player.addEventListener('playing', this.onPlaying);
         this.player.addEventListener('seeked', this.onSeeked);
     }
 
     private removeEventListeners(): void {
-        this.player.removeEventListener('durationchange', this.onLiveKnown);
-        this.player.removeEventListener('loadedmetadata', this.onLiveKnown);
         this.player.removeEventListener('pause', this.onPause);
         this.player.removeEventListener('playing', this.onPlaying);
         this.player.removeEventListener('seeked', this.onSeeked);

@@ -9,6 +9,7 @@ class FakePlayer {
     duration = Infinity;
     currentTime = 100;
     paused = false;
+    readyState = 4;
     seekableEnd: number | undefined = 104;
     currentProgramDateTime: Date | null = null;
     latency: { currentLatency: number | undefined } = { currentLatency: undefined };
@@ -84,15 +85,15 @@ describe('LiveReporter', () => {
             expect(liveEdgeReports()).toEqual([true]);
         });
 
-        it('reports once the stream is known to be live', () => {
-            player.duration = NaN;
-            player.seekableEnd = undefined;
+        it('waits for playback before the first report', () => {
+            player.readyState = 0;
+            player.currentTime = 0;
             createReporter();
             expect(liveEdgeReports()).toEqual([]);
 
-            player.duration = Infinity;
-            player.seekableEnd = 104;
-            player.dispatch('durationchange');
+            player.readyState = 4;
+            player.currentTime = 103;
+            player.dispatch('playing');
             expect(liveEdgeReports()).toEqual([true]);
         });
 
