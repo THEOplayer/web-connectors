@@ -49,6 +49,10 @@ export class ConvivaHandler {
     private customMetadata: ConvivaMetadata = {};
     private upcomingSourceMetadata: ConvivaMetadata | undefined;
     private upcomingSource: SourceDescription | undefined;
+    // Metadata supplied by the application through `setContentInfo`, kept apart from the
+    // connector-generated values in `customMetadata` so it is not overridden by them.
+    private appMetadata: ConvivaMetadata = {};
+    private upcomingAppMetadata: ConvivaMetadata | undefined;
     private hasDataSinceSourceChange: boolean = false;
 
     private convivaVideoAnalytics: VideoAnalytics | undefined;
@@ -133,12 +137,27 @@ export class ConvivaHandler {
 
     setContentInfo(metadata: ConvivaMetadata): void {
         if (this.isSourceChangePending()) {
+            // A newer source assigned before `sourcechange` supersedes metadata held for an earlier one.
+            if (this.player.source !== this.upcomingSource) {
+                this.upcomingAppMetadata = undefined;
+                this.upcomingSourceMetadata = undefined;
+                this.upcomingSource = this.player.source;
+            }
+            this.upcomingAppMetadata = { ...this.upcomingAppMetadata, ...metadata };
+        } else {
+            this.appMetadata = { ...this.appMetadata, ...metadata };
+        }
+        this.updateContentInfo(metadata);
+    }
+
+    private updateContentInfo(metadata: ConvivaMetadata): void {
+        if (this.isSourceChangePending()) {
             // `sourcechange` is only dispatched after the source setter returns, so it arrives too late
             // to mark the boundary: metadata written in between already belongs to the upcoming load.
             // Hold it back instead of sending it to the still open session of the previous load.
-            // A newer source assigned before `sourcechange` supersedes metadata held for an earlier one.
             if (this.player.source !== this.upcomingSource) {
                 this.upcomingSourceMetadata = undefined;
+                this.upcomingAppMetadata = undefined;
                 this.upcomingSource = this.player.source;
             }
             this.upcomingSourceMetadata = { ...this.upcomingSourceMetadata, ...metadata };
@@ -302,7 +321,11 @@ export class ConvivaHandler {
     }
 
     private reportMetadata() {
-        const src = this.player.src ?? '';
+        const streamUrl =
+            this.appMetadata[Constants.STREAM_URL] ??
+            this.convivaMetadata[Constants.STREAM_URL] ??
+            this.player.src ??
+            '';
         const assetName =
             this.customMetadata[Constants.ASSET_NAME] ??
             this.convivaMetadata[Constants.ASSET_NAME] ??
@@ -312,7 +335,7 @@ export class ConvivaHandler {
             this.customMetadata[Constants.PLAYER_NAME] ?? this.convivaMetadata[Constants.PLAYER_NAME] ?? 'THEOplayer';
 
         const metadata: ConvivaMetadata = {
-            [Constants.STREAM_URL]: src,
+            [Constants.STREAM_URL]: streamUrl,
             [Constants.ASSET_NAME]: assetName,
             [Constants.PLAYER_NAME]: playerName,
             ...collectPlaybackConfigMetadata(this.player),
@@ -331,7 +354,7 @@ export class ConvivaHandler {
         if (isFinite(this.player.duration)) {
             metadata[Constants.DURATION] = this.player.duration;
         }
-        this.setContentInfo(metadata);
+        this.updateContentInfo(metadata);
     }
 
     private readonly onPlaying = () => {
@@ -412,6 +435,8 @@ export class ConvivaHandler {
         // source was assigned in between and superseded it.
         this.customMetadata = this.upcomingSource === this.player.source ? (this.upcomingSourceMetadata ?? {}) : {};
         this.upcomingSourceMetadata = undefined;
+        this.appMetadata = this.upcomingSource === this.player.source ? (this.upcomingAppMetadata ?? {}) : {};
+        this.upcomingAppMetadata = undefined;
         this.upcomingSource = undefined;
     };
 
@@ -425,14 +450,14 @@ export class ConvivaHandler {
         // metadata for the new load is still in `upcomingSourceMetadata`.
         const appMetadata = this.isSourceChangePending()
             ? this.upcomingSource === this.player.source
-                ? this.upcomingSourceMetadata
+                ? this.upcomingAppMetadata
                 : undefined
-            : this.customMetadata;
+            : this.appMetadata;
         const configuredEncodingType =
             appMetadata?.[CustomConstants.ENCODING_TYPE] ?? this.convivaMetadata[CustomConstants.ENCODING_TYPE];
         const encodingType = configuredEncodingType ?? calculateEncodingType(event.currentSource);
         if (encodingType) {
-            this.setContentInfo({ [CustomConstants.ENCODING_TYPE]: encodingType });
+            this.updateContentInfo({ [CustomConstants.ENCODING_TYPE]: encodingType });
         }
     };
 
@@ -475,6 +500,8 @@ export class ConvivaHandler {
         this.errorReportBuilder?.destroy();
         this.customMetadata = {};
         this.upcomingSourceMetadata = undefined;
+        this.appMetadata = {};
+        this.upcomingAppMetadata = undefined;
         this.upcomingSource = undefined;
         Analytics.release();
     }
