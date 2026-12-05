@@ -1,6 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { Interstitial } from 'theoplayer';
-import { isPastInterstitial, versionAtLeast } from '../../src/utils/Utils';
+import { calculateEncodingType, isPastInterstitial, versionAtLeast } from '../../src/utils/Utils';
+import type { TypedSource } from 'theoplayer';
+
+describe('calculateEncodingType', () => {
+    it.each([
+        ['application/vnd.apple.mpegurl', 'HLS'],
+        ['application/x-mpegurl', 'HLS'],
+        ['application/x-mpegURL', 'HLS'],
+        ['application/vnd.apple.mpegURL', 'HLS'],
+        ['application/dash+xml', 'DASH'],
+        ['APPLICATION/DASH+XML', 'DASH'],
+        ['application/vnd.theo.hesp+json', 'HESP'],
+        ['application/unknown', null],
+        [undefined, null]
+    ])('maps MIME type %s to %s', (type, expected) => {
+        expect(calculateEncodingType({ type } as TypedSource)).toBe(expected);
+    });
+});
 
 describe('versionAtLeast', () => {
     it.each([
