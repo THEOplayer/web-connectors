@@ -164,7 +164,7 @@ export function calculateStreamType(player: ChromelessPlayer) {
 }
 
 export function calculateEncodingType(source: TypedSource | undefined): string | null {
-    switch (source?.type) {
+    switch (source?.type?.toLowerCase()) {
         case EncodingType.DASH:
             return 'DASH';
         case EncodingType.HLS:
