@@ -136,6 +136,15 @@ export function isPastInterstitial(interstitial: Interstitial, currentTime: numb
     return startTime + (interstitial.duration ?? 0) < currentTime;
 }
 
+export function versionAtLeast(versionString: string, major: number, minor: number): boolean {
+    const [majorPart, minorPart] = versionString.split('.').map(Number);
+    return majorPart > major || (majorPart === major && minorPart >= minor);
+}
+
+export function playerVersionAtLeast(major: number, minor: number): boolean {
+    return versionAtLeast(version, major, minor);
+}
+
 export function calculateConvivaOptions(config: ConvivaConfiguration): ConvivaOptions {
     const options: ConvivaOptions = {};
     if (config.debug) {

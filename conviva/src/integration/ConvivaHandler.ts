@@ -2,6 +2,7 @@ import type {
     ChromelessPlayer,
     CurrentSourceChangeEvent,
     ErrorEvent,
+    Event as PlayerEvent,
     SourceDescription,
     VideoQuality
 } from 'theoplayer';
@@ -23,7 +24,8 @@ import {
     collectDefaultDeviceMetadata,
     collectPlaybackConfigMetadata,
     collectPlayerInfo,
-    collectAdDescriptionMetadata
+    collectAdDescriptionMetadata,
+    playerVersionAtLeast
 } from '../utils/Utils';
 import { AdReporter } from './ads/AdReporter';
 import { YospaceAdReporter } from './ads/YospaceAdReporter';
@@ -33,6 +35,13 @@ import { THEOliveReporter } from './theolive/THEOliveReporter';
 
 enum CustomConstants {
     ENCODING_TYPE = 'encoding_type'
+}
+
+// `manifesterror` and `segmenterror` events. Their public typings are plain `Event`;
+// these properties exist at runtime.
+interface LoadingErrorEvent extends PlayerEvent<string> {
+    statusCode?: number;
+    retryCount?: number;
 }
 
 export interface ConvivaConfiguration {
@@ -54,6 +63,7 @@ export class ConvivaHandler {
     private appMetadata: ConvivaMetadata = {};
     private upcomingAppMetadata: ConvivaMetadata | undefined;
     private hasDataSinceSourceChange: boolean = false;
+    private manifestOfflineReported: boolean = false;
 
     private convivaVideoAnalytics: VideoAnalytics | undefined;
     private convivaAdAnalytics: AdAnalytics | undefined;
@@ -69,6 +79,10 @@ export class ConvivaHandler {
     private yospaceConnector: YospaceConnector | undefined;
 
     private errorReportBuilder: ErrorReportBuilder | undefined;
+
+    // `manifesterror` and `segmenterror` were added in THEOplayer 10.1.0; on older players the
+    // deprecated `offline` and `segmentnotfound` events are still the only ones available.
+    private readonly supportsLoadingErrorEvents = playerVersionAtLeast(10, 1);
 
     constructor(player: ChromelessPlayer, convivaMetaData: ConvivaMetadata, config: ConvivaConfiguration) {
         this.player = player;
@@ -225,15 +239,20 @@ export class ConvivaHandler {
         this.player.addEventListener('seeking', this.onSeeking);
         this.player.addEventListener('seeked', this.onSeeked);
         this.player.addEventListener('error', this.onError);
-        this.player.addEventListener('segmentnotfound', this.onSegmentNotFound);
+        if (this.supportsLoadingErrorEvents) {
+            this.player.addEventListener('manifesterror', this.onManifestError);
+            this.player.addEventListener('segmenterror', this.onSegmentError);
+        } else {
+            this.player.addEventListener('segmentnotfound', this.onSegmentNotFound);
+            this.player.network.addEventListener('offline', this.onNetworkOffline);
+            this.player.network.addEventListener('online', this.onNetworkOnline);
+        }
         this.player.addEventListener('sourcechange', this.onSourceChange);
         this.player.addEventListener('currentsourcechange', this.onCurrentSourceChange);
         this.player.addEventListener('loadedmetadata', this.onLoadedMetadata);
         this.player.addEventListener('ended', this.onEnded);
         this.player.addEventListener('durationchange', this.onDurationChange);
         this.player.addEventListener('destroy', this.onDestroy);
-
-        this.player.network.addEventListener('offline', this.onNetworkOffline);
 
         document.addEventListener('visibilitychange', this.onVisibilityChange);
         window.addEventListener('beforeunload', this.onBeforeUnload);
@@ -247,15 +266,20 @@ export class ConvivaHandler {
         this.player.removeEventListener('seeking', this.onSeeking);
         this.player.removeEventListener('seeked', this.onSeeked);
         this.player.removeEventListener('error', this.onError);
-        this.player.removeEventListener('segmentnotfound', this.onSegmentNotFound);
+        if (this.supportsLoadingErrorEvents) {
+            this.player.removeEventListener('manifesterror', this.onManifestError);
+            this.player.removeEventListener('segmenterror', this.onSegmentError);
+        } else {
+            this.player.removeEventListener('segmentnotfound', this.onSegmentNotFound);
+            this.player.network.removeEventListener('offline', this.onNetworkOffline);
+            this.player.network.removeEventListener('online', this.onNetworkOnline);
+        }
         this.player.removeEventListener('sourcechange', this.onSourceChange);
         this.player.removeEventListener('currentsourcechange', this.onCurrentSourceChange);
         this.player.removeEventListener('loadedmetadata', this.onLoadedMetadata);
         this.player.removeEventListener('ended', this.onEnded);
         this.player.removeEventListener('durationchange', this.onDurationChange);
         this.player.removeEventListener('destroy', this.onDestroy);
-
-        this.player.network.removeEventListener('offline', this.onNetworkOffline);
 
         document.removeEventListener('visibilitychange', this.onVisibilityChange);
         window.removeEventListener('beforeunload', this.onBeforeUnload);
@@ -400,6 +424,26 @@ export class ConvivaHandler {
         this.releaseSession();
     };
 
+    private readonly onManifestError = (event: PlayerEvent<'manifesterror'>) => {
+        this.reportLoadingError('Manifest', event);
+    };
+
+    private readonly onSegmentError = (event: PlayerEvent<'segmenterror'>) => {
+        this.reportLoadingError('Segment', event);
+    };
+
+    private reportLoadingError(kind: string, event: LoadingErrorEvent) {
+        // Report the first failed attempt only; retries of the same request are not reported.
+        if ((event.retryCount ?? 0) > 0) {
+            return;
+        }
+        const status = event.statusCode !== undefined ? ` (HTTP ${event.statusCode})` : '';
+        this.convivaVideoAnalytics?.reportPlaybackError(
+            `${kind} loading error${status}`,
+            Constants.ErrorSeverity.WARNING
+        );
+    }
+
     private readonly onSegmentNotFound = () => {
         this.convivaVideoAnalytics?.reportPlaybackError(
             'A Video Playback Failure has occurred: Segment not found',
@@ -408,10 +452,19 @@ export class ConvivaHandler {
     };
 
     private readonly onNetworkOffline = () => {
+        // Report one warning per outage, until the manifest is back online.
+        if (this.manifestOfflineReported) {
+            return;
+        }
+        this.manifestOfflineReported = true;
         this.convivaVideoAnalytics?.reportPlaybackError(
             'A Video Playback Failure has occurred: Waiting for the manifest to come back online',
-            Constants.ErrorSeverity.FATAL
+            Constants.ErrorSeverity.WARNING
         );
+    };
+
+    private readonly onNetworkOnline = () => {
+        this.manifestOfflineReported = false;
     };
 
     // eslint-disable-next-line class-methods-use-this
@@ -431,6 +484,7 @@ export class ConvivaHandler {
         this.maybeReportPlaybackEnded();
         this.currentSource = this.player.source;
         this.hasDataSinceSourceChange = false;
+        this.manifestOfflineReported = false;
         // Move the metadata held back for the new load into the current one, unless a newer
         // source was assigned in between and superseded it.
         this.customMetadata = this.upcomingSource === this.player.source ? (this.upcomingSourceMetadata ?? {}) : {};
