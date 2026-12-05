@@ -31,6 +31,7 @@ import { AdReporter } from './ads/AdReporter';
 import { YospaceAdReporter } from './ads/YospaceAdReporter';
 import { UplynkAdReporter } from './ads/UplynkAdReporter';
 import { ErrorReportBuilder } from '../utils/ErrorReportBuilder';
+import { acquireAnalytics, releaseAnalytics } from '../utils/AnalyticsLease';
 import { THEOliveReporter } from './theolive/THEOliveReporter';
 
 enum CustomConstants {
@@ -84,6 +85,8 @@ export class ConvivaHandler {
     // deprecated `offline` and `segmentnotfound` events are still the only ones available.
     private readonly supportsLoadingErrorEvents = playerVersionAtLeast(10, 1);
 
+    private destroyed: boolean = false;
+
     constructor(player: ChromelessPlayer, convivaMetaData: ConvivaMetadata, config: ConvivaConfiguration) {
         this.player = player;
         this.convivaMetadata = convivaMetaData;
@@ -91,7 +94,7 @@ export class ConvivaHandler {
         this.currentSource = player.source;
 
         Analytics.setDeviceMetadata(this.convivaConfig.deviceMetadata ?? collectDefaultDeviceMetadata());
-        Analytics.init(
+        acquireAnalytics(
             this.convivaConfig.customerKey,
             CONVIVA_CALLBACK_FUNCTIONS,
             calculateConvivaOptions(this.convivaConfig)
@@ -549,7 +552,13 @@ export class ConvivaHandler {
     }
 
     destroy(): void {
+        if (this.destroyed) {
+            return;
+        }
+        this.destroyed = true;
         this.maybeReportPlaybackEnded();
+        // Release this connector's own analytics, also when it never started playing.
+        this.releaseSession();
         this.removeEventListeners();
         this.errorReportBuilder?.destroy();
         this.customMetadata = {};
@@ -557,6 +566,6 @@ export class ConvivaHandler {
         this.appMetadata = {};
         this.upcomingAppMetadata = undefined;
         this.upcomingSource = undefined;
-        Analytics.release();
+        releaseAnalytics();
     }
 }

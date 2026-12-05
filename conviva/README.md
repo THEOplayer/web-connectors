@@ -93,6 +93,8 @@ Using these configs you can create the Conviva connector with THEOplayer.
 
 The Conviva connector is now ready to start a session once THEOplayer starts playing a source.
 
+Note that the Conviva SDK configuration (`customerKey`, `debug`, `gatewayUrl`) is shared page-wide: the configuration of the first created connector applies to all connectors on the page until the last connector is destroyed.
+
 Note that the `convivaMetadata` provided to the `ConvivaConnector` constructor is primarily used to pass application specific information to Conviva. 
 Source specific metadata can be provided through the connector's `setContentInfo` method. 
 This data does not carry over to the following sources and can be set either right after setting a source to the player or after the `sourcechange` event has been received.
