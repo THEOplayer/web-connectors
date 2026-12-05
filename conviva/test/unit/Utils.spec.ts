@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { Interstitial } from 'theoplayer';
-import { isPastInterstitial } from '../../src/utils/Utils';
+import { isPastInterstitial, versionAtLeast } from '../../src/utils/Utils';
+
+describe('versionAtLeast', () => {
+    it.each([
+        ['8.12.0', false],
+        ['10.0.1', false],
+        ['10.1.0', true],
+        ['10.14.0', true],
+        ['11.16.1', true]
+    ])('checks whether version %s is at least 10.1', (versionString, expected) => {
+        expect(versionAtLeast(versionString, 10, 1)).toBe(expected);
+    });
+});
 
 function interstitial(startTime: number, duration: number | undefined): Interstitial {
     return { startTime, duration } as Interstitial;

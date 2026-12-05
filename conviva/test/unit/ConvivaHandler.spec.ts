@@ -2,7 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChromelessPlayer } from 'theoplayer';
 import { ConvivaHandler } from '../../src/integration/ConvivaHandler';
 import { Analytics, Constants, type AdAnalytics, type VideoAnalytics } from '../../src/utils/ConvivaSdk';
+import { playerVersionAtLeast } from '../../src/utils/Utils';
 import { Dispatcher } from './util/Dispatcher';
+
+vi.mock('../../src/utils/Utils', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../src/utils/Utils')>();
+    return {
+        ...actual,
+        playerVersionAtLeast: vi.fn()
+    };
+});
 
 vi.mock('../../src/utils/ConvivaSdk', async (importOriginal) => {
     const actual = await importOriginal<typeof import('../../src/utils/ConvivaSdk')>();
@@ -122,6 +131,7 @@ describe('ConvivaHandler', () => {
         } as unknown as AdAnalytics;
         vi.mocked(Analytics.buildVideoAnalytics).mockReturnValue(videoAnalytics);
         vi.mocked(Analytics.buildAdAnalytics).mockReturnValue(adAnalytics);
+        vi.mocked(playerVersionAtLeast).mockReturnValue(true);
     });
 
     afterEach(() => {
@@ -456,6 +466,122 @@ describe('ConvivaHandler', () => {
             playerDispatcher.dispatch('durationchange');
             expect(streamUrls()).not.toContain('https://example.com/app.m3u8');
             expect(streamUrls()).toContain('https://example.com/next.mpd');
+        });
+    });
+
+    describe('loading error reporting', () => {
+        describe('on players with manifesterror and segmenterror', () => {
+            it('reports a manifest error as a warning with its HTTP status', () => {
+                createHandler();
+                play();
+                playerDispatcher.dispatch('manifesterror', { statusCode: 503, retryCount: 0 });
+                expect(videoAnalytics.reportPlaybackError).toHaveBeenCalledWith(
+                    'Manifest loading error (HTTP 503)',
+                    Constants.ErrorSeverity.WARNING
+                );
+            });
+
+            it('does not report retries of a failed manifest request', () => {
+                createHandler();
+                play();
+                playerDispatcher.dispatch('manifesterror', { statusCode: 503, retryCount: 0 });
+                playerDispatcher.dispatch('manifesterror', { statusCode: 503, retryCount: 1 });
+                playerDispatcher.dispatch('manifesterror', { statusCode: 503, retryCount: 2 });
+                expect(videoAnalytics.reportPlaybackError).toHaveBeenCalledTimes(1);
+            });
+
+            it('reports a segment error as a warning with its HTTP status, but not its retries', () => {
+                createHandler();
+                play();
+                playerDispatcher.dispatch('segmenterror', { statusCode: 404, retryCount: 0 });
+                expect(videoAnalytics.reportPlaybackError).toHaveBeenCalledWith(
+                    'Segment loading error (HTTP 404)',
+                    Constants.ErrorSeverity.WARNING
+                );
+                playerDispatcher.dispatch('segmenterror', { statusCode: 404, retryCount: 1 });
+                expect(videoAnalytics.reportPlaybackError).toHaveBeenCalledTimes(1);
+            });
+
+            it('reports a manifest error without status and retry count with a plain message', () => {
+                createHandler();
+                play();
+                playerDispatcher.dispatch('manifesterror', {});
+                expect(videoAnalytics.reportPlaybackError).toHaveBeenCalledWith(
+                    'Manifest loading error',
+                    Constants.ErrorSeverity.WARNING
+                );
+            });
+
+            it('does not listen to the deprecated loading error events', () => {
+                createHandler();
+                expect(playerDispatcher.listenerCount('offline')).toBe(0);
+                expect(playerDispatcher.listenerCount('segmentnotfound')).toBe(0);
+                expect(networkDispatcher.listenerCount('offline')).toBe(0);
+                expect(networkDispatcher.listenerCount('online')).toBe(0);
+            });
+        });
+
+        describe('on players without manifesterror and segmenterror', () => {
+            beforeEach(() => {
+                vi.mocked(playerVersionAtLeast).mockReturnValue(false);
+            });
+
+            it('reports a manifest outage once until the network comes back online', () => {
+                createHandler();
+                play();
+                networkDispatcher.dispatch('offline');
+                networkDispatcher.dispatch('offline');
+                networkDispatcher.dispatch('offline');
+                expect(videoAnalytics.reportPlaybackError).toHaveBeenCalledTimes(1);
+                expect(videoAnalytics.reportPlaybackError).toHaveBeenCalledWith(
+                    'A Video Playback Failure has occurred: Waiting for the manifest to come back online',
+                    Constants.ErrorSeverity.WARNING
+                );
+                networkDispatcher.dispatch('online');
+                networkDispatcher.dispatch('offline');
+                expect(videoAnalytics.reportPlaybackError).toHaveBeenCalledTimes(2);
+            });
+
+            it('reports a manifest outage again after a source change', () => {
+                createHandler();
+                play();
+                networkDispatcher.dispatch('offline');
+                expect(videoAnalytics.reportPlaybackError).toHaveBeenCalledTimes(1);
+                setSource({
+                    sources: [{ src: 'https://example.com/next.mpd', type: 'application/dash+xml' }]
+                });
+                sourcechange();
+                play();
+                networkDispatcher.dispatch('offline');
+                expect(videoAnalytics.reportPlaybackError).toHaveBeenCalledTimes(2);
+            });
+
+            it('reports each missing segment as a warning', () => {
+                createHandler();
+                play();
+                playerDispatcher.dispatch('segmentnotfound');
+                playerDispatcher.dispatch('segmentnotfound');
+                expect(videoAnalytics.reportPlaybackError).toHaveBeenCalledTimes(2);
+                expect(videoAnalytics.reportPlaybackError).toHaveBeenCalledWith(
+                    'A Video Playback Failure has occurred: Segment not found',
+                    Constants.ErrorSeverity.WARNING
+                );
+            });
+
+            it('does not listen to manifesterror and segmenterror', () => {
+                createHandler();
+                expect(playerDispatcher.listenerCount('manifesterror')).toBe(0);
+                expect(playerDispatcher.listenerCount('segmenterror')).toBe(0);
+            });
+        });
+
+        it('still reports a player error as fatal', () => {
+            createHandler();
+            play();
+            playerDispatcher.dispatch('error', { type: 'error', errorObject: { message: 'Playback failed' } });
+            expect(videoAnalytics.reportPlaybackFailed).toHaveBeenCalledWith('Playback failed', {
+                [Constants.DURATION]: -1
+            });
         });
     });
 });
