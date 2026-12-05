@@ -229,20 +229,24 @@ export class ConvivaHandler {
             this.player.videoWidth,
             this.player.videoHeight
         );
-        const activeVideoTrack = this.player.videoTracks[0];
-        const activeQuality = activeVideoTrack?.activeQuality;
+        const activeVideoTrack = this.player.videoTracks.find((track) => track.enabled);
+        const activeQuality = activeVideoTrack
+            ? activeVideoTrack.activeQuality
+            : this.player.readyState >= 3 /*HAVE_FUTURE_DATA*/
+              ? this.player.audioTracks.find((track) => track.enabled)?.activeQuality
+              : undefined;
         if (activeQuality) {
-            const frameRate = (activeQuality as VideoQuality).frameRate;
             this.convivaVideoAnalytics!.reportPlaybackMetric(
                 Constants.Playback.BITRATE,
-                activeQuality.bandwidth / 1000
+                Math.round(activeQuality.bandwidth / 1000)
             );
             if (activeQuality.averageBandwidth) {
                 this.convivaVideoAnalytics!.reportPlaybackMetric(
                     Constants.Playback.AVG_BITRATE,
-                    activeQuality.averageBandwidth / 1000
+                    Math.round(activeQuality.averageBandwidth / 1000)
                 );
             }
+            const frameRate = activeVideoTrack && (activeQuality as VideoQuality).frameRate;
             if (frameRate) {
                 this.convivaVideoAnalytics!.reportPlaybackMetric(Constants.Playback.RENDERED_FRAMERATE, frameRate);
             }
