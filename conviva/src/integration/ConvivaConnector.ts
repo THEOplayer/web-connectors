@@ -21,7 +21,8 @@ export class ConvivaConnector {
 
     /**
      * Sets Conviva metadata on the Conviva video analytics. Use this method to set source
-     * specific metadata after setting a source to the player.
+     * specific metadata, either right after setting a source to the player or on the player's
+     * `sourcechange` event. The metadata is cleared when the next source is set.
      * @param metadata object of key value pairs
      */
     setContentInfo(metadata: ConvivaMetadata): void {

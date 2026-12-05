@@ -47,6 +47,9 @@ export class ConvivaHandler {
     private readonly convivaMetadata: ConvivaMetadata;
     private readonly convivaConfig: ConvivaConfiguration;
     private customMetadata: ConvivaMetadata = {};
+    private upcomingSourceMetadata: ConvivaMetadata | undefined;
+    private upcomingSource: SourceDescription | undefined;
+    private hasDataSinceSourceChange: boolean = false;
 
     private convivaVideoAnalytics: VideoAnalytics | undefined;
     private convivaAdAnalytics: AdAnalytics | undefined;
@@ -129,11 +132,31 @@ export class ConvivaHandler {
     }
 
     setContentInfo(metadata: ConvivaMetadata): void {
+        if (this.isSourceChangePending()) {
+            // `sourcechange` is only dispatched after the source setter returns, so it arrives too late
+            // to mark the boundary: metadata written in between already belongs to the upcoming load.
+            // Hold it back instead of sending it to the still open session of the previous load.
+            // A newer source assigned before `sourcechange` supersedes metadata held for an earlier one.
+            if (this.player.source !== this.upcomingSource) {
+                this.upcomingSourceMetadata = undefined;
+                this.upcomingSource = this.player.source;
+            }
+            this.upcomingSourceMetadata = { ...this.upcomingSourceMetadata, ...metadata };
+            return;
+        }
         if (!this.convivaVideoAnalytics) {
             this.initializeSession();
         }
         this.customMetadata = { ...this.customMetadata, ...metadata };
         this.convivaVideoAnalytics!.setContentInfo(this.customMetadata);
+    }
+
+    private isSourceChangePending(): boolean {
+        // The source setter resets `readyState` to 0; when the current load already had data,
+        // that also recognizes the same source object being assigned again.
+        return (
+            this.player.source !== this.currentSource || (this.player.readyState === 0 && this.hasDataSinceSourceChange)
+        );
     }
 
     setAdInfo(metadata: ConvivaMetadata): void {
@@ -186,6 +209,7 @@ export class ConvivaHandler {
         this.player.addEventListener('segmentnotfound', this.onSegmentNotFound);
         this.player.addEventListener('sourcechange', this.onSourceChange);
         this.player.addEventListener('currentsourcechange', this.onCurrentSourceChange);
+        this.player.addEventListener('loadedmetadata', this.onLoadedMetadata);
         this.player.addEventListener('ended', this.onEnded);
         this.player.addEventListener('durationchange', this.onDurationChange);
         this.player.addEventListener('destroy', this.onDestroy);
@@ -207,6 +231,7 @@ export class ConvivaHandler {
         this.player.removeEventListener('segmentnotfound', this.onSegmentNotFound);
         this.player.removeEventListener('sourcechange', this.onSourceChange);
         this.player.removeEventListener('currentsourcechange', this.onCurrentSourceChange);
+        this.player.removeEventListener('loadedmetadata', this.onLoadedMetadata);
         this.player.removeEventListener('ended', this.onEnded);
         this.player.removeEventListener('durationchange', this.onDurationChange);
         this.player.removeEventListener('destroy', this.onDestroy);
@@ -382,13 +407,29 @@ export class ConvivaHandler {
     private readonly onSourceChange = () => {
         this.maybeReportPlaybackEnded();
         this.currentSource = this.player.source;
-        this.customMetadata = {};
+        this.hasDataSinceSourceChange = false;
+        // Move the metadata held back for the new load into the current one, unless a newer
+        // source was assigned in between and superseded it.
+        this.customMetadata = this.upcomingSource === this.player.source ? (this.upcomingSourceMetadata ?? {}) : {};
+        this.upcomingSourceMetadata = undefined;
+        this.upcomingSource = undefined;
+    };
+
+    private readonly onLoadedMetadata = () => {
+        this.hasDataSinceSourceChange = true;
     };
 
     private readonly onCurrentSourceChange = (event: CurrentSourceChangeEvent) => {
         // Do not override `encoding_type` value if already set by the customer.
+        // `currentsourcechange` fires before `sourcechange`, so while a change is pending the
+        // metadata for the new load is still in `upcomingSourceMetadata`.
+        const appMetadata = this.isSourceChangePending()
+            ? this.upcomingSource === this.player.source
+                ? this.upcomingSourceMetadata
+                : undefined
+            : this.customMetadata;
         const configuredEncodingType =
-            this.customMetadata[CustomConstants.ENCODING_TYPE] ?? this.convivaMetadata[CustomConstants.ENCODING_TYPE];
+            appMetadata?.[CustomConstants.ENCODING_TYPE] ?? this.convivaMetadata[CustomConstants.ENCODING_TYPE];
         const encodingType = configuredEncodingType ?? calculateEncodingType(event.currentSource);
         if (encodingType) {
             this.setContentInfo({ [CustomConstants.ENCODING_TYPE]: encodingType });
@@ -433,6 +474,8 @@ export class ConvivaHandler {
         this.removeEventListeners();
         this.errorReportBuilder?.destroy();
         this.customMetadata = {};
+        this.upcomingSourceMetadata = undefined;
+        this.upcomingSource = undefined;
         Analytics.release();
     }
 }

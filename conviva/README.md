@@ -95,7 +95,7 @@ The Conviva connector is now ready to start a session once THEOplayer starts pla
 
 Note that the `convivaMetadata` provided to the `ConvivaConnector` constructor is primarily used to pass application specific information to Conviva. 
 Source specific metadata can be provided through the connector's `setContentInfo` method. 
-This data does not carry over to the following sources and needs to be set after the `sourcechange` event has been received.
+This data does not carry over to the following sources and can be set either right after setting a source to the player or after the `sourcechange` event has been received.
 
 ```js
 player.source = exampleSource;
