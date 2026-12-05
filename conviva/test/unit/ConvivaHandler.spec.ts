@@ -64,8 +64,9 @@ describe('ConvivaHandler', () => {
     }
 
     // The source setter synchronously resets `readyState` to 0; `sourcechange` follows later.
-    function setSource(source: unknown) {
+    function setSource(source: { sources?: { src?: string } } | undefined) {
         (player as any).source = source;
+        (player as any).src = source?.sources?.src;
         (player as any).readyState = 0;
     }
 
@@ -388,6 +389,73 @@ describe('ConvivaHandler', () => {
             expect(contentInfoCalls()).not.toContainEqual(
                 expect.objectContaining({ [Constants.ASSET_NAME]: 'Orphaned' })
             );
+        });
+    });
+
+    describe('stream URL reporting', () => {
+        function streamUrls(): unknown[] {
+            return contentInfoCalls().map((info) => info[Constants.STREAM_URL]);
+        }
+
+        it('keeps the stream URL set with setContentInfo', () => {
+            createHandler();
+            sourcechange();
+            handler!.setContentInfo({ [Constants.STREAM_URL]: 'https://example.com/app.m3u8' });
+            play();
+            playerDispatcher.dispatch('durationchange');
+            expect(streamUrls()).toEqual([
+                'https://example.com/app.m3u8',
+                'https://example.com/app.m3u8',
+                'https://example.com/app.m3u8'
+            ]);
+        });
+
+        it('keeps the stream URL from the constructor metadata', () => {
+            createHandler({ [Constants.STREAM_URL]: 'https://example.com/app.m3u8' });
+            play();
+            expect(streamUrls()).toEqual(['https://example.com/app.m3u8']);
+        });
+
+        it('reports the player source URL when the app sets none', () => {
+            createHandler();
+            play();
+            expect(streamUrls()).toEqual(['content.m3u8']);
+        });
+
+        it('reports the player source URL once it is known', () => {
+            (player as any).src = undefined;
+            createHandler();
+            play();
+            expect(streamUrls()).toEqual(['']);
+
+            (player as any).src = 'https://example.com/late.m3u8';
+            playerDispatcher.dispatch('durationchange');
+            expect(streamUrls()).toEqual(['', 'https://example.com/late.m3u8']);
+        });
+
+        it('keeps the stream URL set right after setting a source', () => {
+            createHandler();
+            setSource({ sources: { src: 'next.m3u8' } });
+            handler!.setContentInfo({ [Constants.STREAM_URL]: 'https://example.com/app.m3u8' });
+            sourcechange();
+            play();
+            playerDispatcher.dispatch('durationchange');
+            expect(streamUrls()).toEqual(['https://example.com/app.m3u8', 'https://example.com/app.m3u8']);
+        });
+
+        it('does not carry an app stream URL over to the next source', () => {
+            createHandler();
+            play();
+            handler!.setContentInfo({ [Constants.STREAM_URL]: 'https://example.com/app.m3u8' });
+            expect(streamUrls()).toContain('https://example.com/app.m3u8');
+
+            setSource({ sources: { src: 'https://example.com/next.mpd' } });
+            sourcechange();
+            vi.mocked(videoAnalytics.setContentInfo).mockClear();
+            play();
+            playerDispatcher.dispatch('durationchange');
+            expect(streamUrls()).not.toContain('https://example.com/app.m3u8');
+            expect(streamUrls()).toContain('https://example.com/next.mpd');
         });
     });
 });
