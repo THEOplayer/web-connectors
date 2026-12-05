@@ -47,9 +47,40 @@ describe('ConvivaHandler', () => {
     let videoAnalytics: VideoAnalytics;
     let adAnalytics: AdAnalytics;
     let handler: ConvivaHandler | undefined;
+    let handlers: ConvivaHandler[];
 
-    function createHandler(convivaMetadata: Record<string, unknown> = {}) {
-        handler = new ConvivaHandler(player, convivaMetadata, { customerKey: 'test' });
+    function createHandler(convivaMetadata: Record<string, unknown> = {}, target: ChromelessPlayer = player) {
+        handler = new ConvivaHandler(target, convivaMetadata, { customerKey: 'test' });
+        handlers.push(handler);
+        return handler;
+    }
+
+    function createPlayer() {
+        const dispatcher = new Dispatcher();
+        const network = new Dispatcher();
+        (network as any).addResponseInterceptor = vi.fn();
+        (network as any).removeResponseInterceptor = vi.fn();
+        const mockPlayer = {
+            addEventListener: dispatcher.addEventListener.bind(dispatcher),
+            removeEventListener: dispatcher.removeEventListener.bind(dispatcher),
+            ads: new Dispatcher(),
+            theoads: new Dispatcher(),
+            network,
+            abr: {},
+            buffered: { length: 0, start: () => 0, end: () => 0 },
+            source: { sources: { src: 'content.m3u8' }, metadata: { title: 'Content' } },
+            src: 'content.m3u8',
+            duration: NaN,
+            paused: false,
+            ended: false,
+            readyState: 4,
+            currentTime: 0,
+            videoWidth: 1920,
+            videoHeight: 1080,
+            videoTracks: [],
+            audioTracks: []
+        } as unknown as ChromelessPlayer;
+        return { player: mockPlayer, dispatcher, network };
     }
 
     function play() {
@@ -85,30 +116,8 @@ describe('ConvivaHandler', () => {
     }
 
     beforeEach(() => {
-        playerDispatcher = new Dispatcher();
-        networkDispatcher = new Dispatcher();
-        (networkDispatcher as any).addResponseInterceptor = vi.fn();
-        (networkDispatcher as any).removeResponseInterceptor = vi.fn();
-        player = {
-            addEventListener: playerDispatcher.addEventListener.bind(playerDispatcher),
-            removeEventListener: playerDispatcher.removeEventListener.bind(playerDispatcher),
-            ads: new Dispatcher(),
-            theoads: new Dispatcher(),
-            network: networkDispatcher,
-            abr: {},
-            buffered: { length: 0, start: () => 0, end: () => 0 },
-            source: { sources: { src: 'content.m3u8' }, metadata: { title: 'Content' } },
-            src: 'content.m3u8',
-            duration: NaN,
-            paused: false,
-            ended: false,
-            readyState: 4,
-            currentTime: 0,
-            videoWidth: 1920,
-            videoHeight: 1080,
-            videoTracks: [],
-            audioTracks: []
-        } as unknown as ChromelessPlayer;
+        handlers = [];
+        ({ player, dispatcher: playerDispatcher, network: networkDispatcher } = createPlayer());
         videoAnalytics = {
             setPlayerInfo: vi.fn(),
             setCallback: vi.fn(),
@@ -135,7 +144,8 @@ describe('ConvivaHandler', () => {
     });
 
     afterEach(() => {
-        handler?.destroy();
+        handlers.forEach((h) => h.destroy());
+        handlers = [];
         handler = undefined;
         vi.clearAllMocks();
     });
@@ -582,6 +592,99 @@ describe('ConvivaHandler', () => {
             expect(videoAnalytics.reportPlaybackFailed).toHaveBeenCalledWith('Playback failed', {
                 [Constants.DURATION]: -1
             });
+        });
+    });
+
+    describe('shared Conviva SDK lifetime', () => {
+        function freshVideoAnalytics(): VideoAnalytics {
+            return {
+                setPlayerInfo: vi.fn(),
+                setCallback: vi.fn(),
+                setContentInfo: vi.fn(),
+                reportPlaybackRequested: vi.fn(),
+                reportPlaybackMetric: vi.fn(),
+                reportPlaybackEvent: vi.fn(),
+                reportPlaybackError: vi.fn(),
+                reportPlaybackFailed: vi.fn(),
+                reportPlaybackEnded: vi.fn(),
+                release: vi.fn()
+            } as unknown as VideoAnalytics;
+        }
+
+        function createSecondHandler() {
+            const second = createPlayer();
+            const secondVideoAnalytics = freshVideoAnalytics();
+            vi.mocked(Analytics.buildVideoAnalytics).mockReturnValueOnce(secondVideoAnalytics);
+            vi.mocked(Analytics.buildAdAnalytics).mockReturnValueOnce({
+                setCallback: vi.fn(),
+                setAdPlayerInfo: vi.fn(),
+                setAdInfo: vi.fn(),
+                release: vi.fn()
+            } as unknown as AdAnalytics);
+            const secondHandler = createHandler({}, second.player);
+            second.dispatcher.dispatch('play');
+            return { second, secondHandler, secondVideoAnalytics };
+        }
+
+        it('initializes the SDK once for all connectors on the page', () => {
+            createHandler();
+            createHandler({}, createPlayer().player);
+            expect(Analytics.init).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps reporting for the surviving connector when one is destroyed', () => {
+            createHandler();
+            play();
+            const { secondVideoAnalytics } = createSecondHandler();
+
+            handlers[0].destroy();
+            expect(Analytics.release).not.toHaveBeenCalled();
+            expect(videoAnalytics.reportPlaybackEnded).toHaveBeenCalledTimes(1);
+            expect(videoAnalytics.release).toHaveBeenCalledTimes(1);
+
+            const callback = vi.mocked(secondVideoAnalytics.setCallback).mock.calls[0]?.[0] as () => void;
+            callback();
+            expect(secondVideoAnalytics.reportPlaybackMetric).toHaveBeenCalled();
+        });
+
+        it('releases the SDK once the last connector is destroyed', () => {
+            createHandler();
+            const { secondHandler } = createSecondHandler();
+            handlers[0].destroy();
+            expect(Analytics.release).not.toHaveBeenCalled();
+            secondHandler.destroy();
+            expect(Analytics.release).toHaveBeenCalledTimes(1);
+        });
+
+        it('releases the SDK only once on repeated destroy', () => {
+            createHandler();
+            handler!.destroy();
+            handler!.destroy();
+            expect(Analytics.release).toHaveBeenCalledTimes(1);
+
+            playerDispatcher.dispatch('destroy');
+            expect(Analytics.release).toHaveBeenCalledTimes(1);
+        });
+
+        it('releases the analytics created before the first session on destroy', () => {
+            createHandler();
+            handler!.setContentInfo({ [Constants.ASSET_NAME]: 'asset' });
+            expect(Analytics.buildVideoAnalytics).toHaveBeenCalledTimes(1);
+            handler!.destroy();
+            expect(videoAnalytics.release).toHaveBeenCalledTimes(1);
+            expect(Analytics.release).toHaveBeenCalledTimes(1);
+        });
+
+        it('initializes the SDK again when a connector is created after the last was destroyed', () => {
+            createHandler();
+            createHandler({}, createPlayer().player);
+            expect(Analytics.init).toHaveBeenCalledTimes(1);
+            handlers[0].destroy();
+            createHandler({}, createPlayer().player);
+            expect(Analytics.init).toHaveBeenCalledTimes(1);
+            handlers.forEach((h) => h.destroy());
+            createHandler({}, createPlayer().player);
+            expect(Analytics.init).toHaveBeenCalledTimes(2);
         });
     });
 });
