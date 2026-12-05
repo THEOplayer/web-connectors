@@ -59,6 +59,21 @@ describe('ConvivaHandler', () => {
             .map((call) => call.slice(1));
     }
 
+    function contentInfoCalls(): Record<string, unknown>[] {
+        return vi.mocked(videoAnalytics.setContentInfo).mock.calls.map((call) => call[0] as Record<string, unknown>);
+    }
+
+    // The source setter synchronously resets `readyState` to 0; `sourcechange` follows later.
+    function setSource(source: unknown) {
+        (player as any).source = source;
+        (player as any).readyState = 0;
+    }
+
+    function sourcechange() {
+        (player as any).readyState = 4;
+        playerDispatcher.dispatch('sourcechange');
+    }
+
     beforeEach(() => {
         playerDispatcher = new Dispatcher();
         networkDispatcher = new Dispatcher();
@@ -225,6 +240,154 @@ describe('ConvivaHandler', () => {
             convivaCallback();
             expect(metricValues(Constants.Playback.BITRATE)).toEqual([[67], [14932]]);
             expect(metricValues(Constants.Playback.RENDERED_FRAMERATE)).toEqual([[30]]);
+        });
+    });
+
+    describe('metadata for a new source', () => {
+        it('reports metadata set right after setting a source to the new session', () => {
+            createHandler();
+            play();
+            expect(videoAnalytics.reportPlaybackRequested).toHaveBeenCalledTimes(1);
+
+            setSource({ sources: { src: 'next.m3u8' } });
+            handler!.setContentInfo({ [Constants.ASSET_NAME]: 'Next asset', customKey: 'customValue' });
+
+            // The write must not reach the still open session of the previous source.
+            expect(contentInfoCalls()).not.toContainEqual(
+                expect.objectContaining({ [Constants.ASSET_NAME]: 'Next asset' })
+            );
+
+            sourcechange();
+            play();
+            expect(videoAnalytics.reportPlaybackRequested).toHaveBeenCalledTimes(2);
+            expect(videoAnalytics.setContentInfo).toHaveBeenCalledWith(
+                expect.objectContaining({ [Constants.ASSET_NAME]: 'Next asset', customKey: 'customValue' })
+            );
+        });
+
+        it('still reports metadata set in a sourcechange listener', () => {
+            createHandler();
+            play();
+            setSource({ sources: { src: 'next.m3u8' } });
+            sourcechange();
+            handler!.setContentInfo({ [Constants.ASSET_NAME]: 'Next asset' });
+            expect(videoAnalytics.setContentInfo).toHaveBeenCalledWith(
+                expect.objectContaining({ [Constants.ASSET_NAME]: 'Next asset' })
+            );
+        });
+
+        it('does not carry over metadata of the previous source', () => {
+            createHandler();
+            play();
+            handler!.setContentInfo({ staleKey: 'staleValue' });
+            expect(videoAnalytics.setContentInfo).toHaveBeenCalledWith(
+                expect.objectContaining({ staleKey: 'staleValue' })
+            );
+
+            setSource({ sources: { src: 'next.m3u8' } });
+            sourcechange();
+            play();
+            vi.mocked(videoAnalytics.setContentInfo).mockClear();
+            playerDispatcher.dispatch('durationchange');
+            expect(contentInfoCalls()).not.toContainEqual(expect.objectContaining({ staleKey: expect.anything() }));
+        });
+
+        it('keeps metadata passed to stopAndStartNewSession for the same load', () => {
+            createHandler();
+            play();
+            handler!.stopAndStartNewSession({ [Constants.ASSET_NAME]: 'New program' });
+            expect(videoAnalytics.setContentInfo).toHaveBeenCalledWith(
+                expect.objectContaining({ [Constants.ASSET_NAME]: 'New program' })
+            );
+        });
+
+        it('treats assigning the same source object again as a new load', () => {
+            createHandler();
+            play();
+            playerDispatcher.dispatch('loadedmetadata');
+            handler!.setContentInfo({ staleKey: 'staleValue' });
+
+            // Re-assigning the same object resets `readyState` synchronously.
+            (player as any).readyState = 0;
+            handler!.setContentInfo({ [Constants.ASSET_NAME]: 'Reloaded asset' });
+            expect(contentInfoCalls()).not.toContainEqual(
+                expect.objectContaining({ [Constants.ASSET_NAME]: 'Reloaded asset' })
+            );
+
+            sourcechange();
+            vi.mocked(videoAnalytics.setContentInfo).mockClear();
+            play();
+            expect(videoAnalytics.reportPlaybackRequested).toHaveBeenCalledTimes(2);
+            expect(videoAnalytics.setContentInfo).toHaveBeenCalledWith(
+                expect.objectContaining({ [Constants.ASSET_NAME]: 'Reloaded asset' })
+            );
+            expect(contentInfoCalls()).not.toContainEqual(expect.objectContaining({ staleKey: expect.anything() }));
+        });
+
+        it('reports the encoding type of the new source once it is switched to', () => {
+            createHandler();
+            playerDispatcher.dispatch('currentsourcechange', {
+                currentSource: { src: 'content.m3u8', type: 'application/vnd.apple.mpegurl' }
+            });
+            expect(videoAnalytics.setContentInfo).toHaveBeenCalledWith(
+                expect.objectContaining({ encoding_type: 'HLS' })
+            );
+
+            setSource({ sources: { src: 'next.mpd', type: 'application/dash+xml' } });
+            playerDispatcher.dispatch('currentsourcechange', {
+                currentSource: { src: 'next.mpd', type: 'application/dash+xml' }
+            });
+            // Still pending: the new encoding type must not reach the previous session.
+            expect(contentInfoCalls()).not.toContainEqual(expect.objectContaining({ encoding_type: 'DASH' }));
+
+            sourcechange();
+            play();
+            expect(videoAnalytics.setContentInfo).toHaveBeenCalledWith(
+                expect.objectContaining({ encoding_type: 'DASH' })
+            );
+            expect(contentInfoCalls().slice(1)).not.toContainEqual(expect.objectContaining({ encoding_type: 'HLS' }));
+        });
+
+        it('drops metadata held for a source that was superseded before sourcechange', () => {
+            createHandler();
+            play();
+            const sourceB = { sources: { src: 'b.m3u8' } };
+            const sourceC = { sources: { src: 'c.m3u8' } };
+            setSource(sourceB);
+            handler!.setContentInfo({ [Constants.ASSET_NAME]: 'B' });
+            setSource(sourceC);
+
+            sourcechange();
+            play();
+            expect(contentInfoCalls()).not.toContainEqual(expect.objectContaining({ [Constants.ASSET_NAME]: 'B' }));
+        });
+
+        it('keeps metadata held for the source that is switched to', () => {
+            createHandler();
+            play();
+            const sourceB = { sources: { src: 'b.m3u8' } };
+            const sourceC = { sources: { src: 'c.m3u8' } };
+            setSource(sourceB);
+            handler!.setContentInfo({ [Constants.ASSET_NAME]: 'B' });
+            setSource(sourceC);
+            handler!.setContentInfo({ [Constants.ASSET_NAME]: 'C' });
+
+            sourcechange();
+            play();
+            expect(videoAnalytics.setContentInfo).toHaveBeenCalledWith(
+                expect.objectContaining({ [Constants.ASSET_NAME]: 'C' })
+            );
+            expect(contentInfoCalls()).not.toContainEqual(expect.objectContaining({ [Constants.ASSET_NAME]: 'B' }));
+        });
+
+        it('holds back metadata set after the source was unset', () => {
+            createHandler();
+            play();
+            setSource(undefined);
+            handler!.setContentInfo({ [Constants.ASSET_NAME]: 'Orphaned' });
+            expect(contentInfoCalls()).not.toContainEqual(
+                expect.objectContaining({ [Constants.ASSET_NAME]: 'Orphaned' })
+            );
         });
     });
 });
