@@ -1,33 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import type { ChromelessPlayer } from 'theoplayer';
 import { ConvivaHandler } from '../../src/integration/ConvivaHandler';
 import { Analytics, Constants, type AdAnalytics, type VideoAnalytics } from '../../src/utils/ConvivaSdk';
-import { playerVersionAtLeast } from '../../src/utils/Utils';
 import { Dispatcher } from './util/Dispatcher';
-
-vi.mock('../../src/utils/Utils', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../src/utils/Utils')>();
-    return {
-        ...actual,
-        playerVersionAtLeast: vi.fn()
-    };
-});
-
-vi.mock('../../src/utils/ConvivaSdk', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../src/utils/ConvivaSdk')>();
-    return {
-        ...actual,
-        Analytics: {
-            setDeviceMetadata: vi.fn(),
-            init: vi.fn(),
-            buildVideoAnalytics: vi.fn(),
-            buildAdAnalytics: vi.fn(),
-            reportAppForegrounded: vi.fn(),
-            reportAppBackgrounded: vi.fn(),
-            release: vi.fn()
-        }
-    };
-});
 
 interface MockQuality {
     bandwidth: number;
@@ -40,17 +16,50 @@ interface MockTrack {
     activeQuality: MockQuality | null;
 }
 
+type AnyMock = Mock<(...args: any[]) => any>;
+
+type FakeVideoAnalytics = {
+    setPlayerInfo: AnyMock;
+    setCallback: AnyMock;
+    setContentInfo: AnyMock;
+    reportPlaybackRequested: AnyMock;
+    reportPlaybackMetric: AnyMock;
+    reportPlaybackEvent: AnyMock;
+    reportPlaybackError: AnyMock;
+    reportPlaybackFailed: AnyMock;
+    reportPlaybackEnded: AnyMock;
+    reportAdBreakStarted: AnyMock;
+    reportAdBreakEnded: AnyMock;
+    release: AnyMock;
+};
+
+type FakeAdAnalytics = {
+    setCallback: AnyMock;
+    setAdPlayerInfo: AnyMock;
+    setAdInfo: AnyMock;
+    release: AnyMock;
+};
+
+class LegacyConvivaHandler extends ConvivaHandler {
+    protected override supportsLoadingErrorEvents(): boolean {
+        return false;
+    }
+}
+
 describe('ConvivaHandler', () => {
     let player: ChromelessPlayer;
     let playerDispatcher: Dispatcher;
     let networkDispatcher: Dispatcher;
-    let videoAnalytics: VideoAnalytics;
-    let adAnalytics: AdAnalytics;
+    let videoAnalytics: FakeVideoAnalytics;
+    let adAnalytics: FakeAdAnalytics;
     let handler: ConvivaHandler | undefined;
     let handlers: ConvivaHandler[];
+    let HandlerClass: typeof ConvivaHandler;
+    let buildVideoAnalytics: AnyMock;
+    let buildAdAnalytics: AnyMock;
 
     function createHandler(convivaMetadata: Record<string, unknown> = {}, target: ChromelessPlayer = player) {
-        handler = new ConvivaHandler(target, convivaMetadata, { customerKey: 'test' });
+        handler = new HandlerClass(target, convivaMetadata, { customerKey: 'test' });
         handlers.push(handler);
         return handler;
     }
@@ -88,19 +97,18 @@ describe('ConvivaHandler', () => {
     }
 
     function convivaCallback() {
-        const callback = vi.mocked(videoAnalytics.setCallback).mock.calls[0]?.[0] as () => void;
+        const callback = videoAnalytics.setCallback.mock.calls[0]?.[0] as () => void;
         callback();
     }
 
     function metricValues(key: string): unknown[] {
-        return vi
-            .mocked(videoAnalytics.reportPlaybackMetric)
-            .mock.calls.filter((call) => call[0] === key)
+        return videoAnalytics.reportPlaybackMetric.mock.calls
+            .filter((call) => call[0] === key)
             .map((call) => call.slice(1));
     }
 
     function contentInfoCalls(): Record<string, unknown>[] {
-        return vi.mocked(videoAnalytics.setContentInfo).mock.calls.map((call) => call[0] as Record<string, unknown>);
+        return videoAnalytics.setContentInfo.mock.calls.map((call) => call[0] as Record<string, unknown>);
     }
 
     // The source setter synchronously resets `readyState` to 0; `sourcechange` follows later.
@@ -131,23 +139,32 @@ describe('ConvivaHandler', () => {
             reportAdBreakStarted: vi.fn(),
             reportAdBreakEnded: vi.fn(),
             release: vi.fn()
-        } as unknown as VideoAnalytics;
+        };
         adAnalytics = {
             setCallback: vi.fn(),
             setAdPlayerInfo: vi.fn(),
             setAdInfo: vi.fn(),
             release: vi.fn()
-        } as unknown as AdAnalytics;
-        vi.mocked(Analytics.buildVideoAnalytics).mockReturnValue(videoAnalytics);
-        vi.mocked(Analytics.buildAdAnalytics).mockReturnValue(adAnalytics);
-        vi.mocked(playerVersionAtLeast).mockReturnValue(true);
+        };
+        vi.spyOn(Analytics, 'init').mockImplementation(() => {});
+        vi.spyOn(Analytics, 'release').mockImplementation(() => {});
+        vi.spyOn(Analytics, 'setDeviceMetadata').mockImplementation(() => {});
+        vi.spyOn(Analytics, 'reportAppForegrounded').mockImplementation(() => {});
+        vi.spyOn(Analytics, 'reportAppBackgrounded').mockImplementation(() => {});
+        buildVideoAnalytics = vi
+            .spyOn(Analytics, 'buildVideoAnalytics')
+            .mockReturnValue(videoAnalytics as unknown as VideoAnalytics);
+        buildAdAnalytics = vi
+            .spyOn(Analytics, 'buildAdAnalytics')
+            .mockReturnValue(adAnalytics as unknown as AdAnalytics);
+        HandlerClass = ConvivaHandler;
     });
 
     afterEach(() => {
         handlers.forEach((h) => h.destroy());
         handlers = [];
         handler = undefined;
-        vi.clearAllMocks();
+        vi.restoreAllMocks();
     });
 
     function audioTrack(quality: MockQuality | null, enabled = true): MockTrack {
@@ -308,7 +325,7 @@ describe('ConvivaHandler', () => {
             setSource({ sources: { src: 'next.m3u8' } });
             sourcechange();
             play();
-            vi.mocked(videoAnalytics.setContentInfo).mockClear();
+            videoAnalytics.setContentInfo.mockClear();
             playerDispatcher.dispatch('durationchange');
             expect(contentInfoCalls()).not.toContainEqual(expect.objectContaining({ staleKey: expect.anything() }));
         });
@@ -336,7 +353,7 @@ describe('ConvivaHandler', () => {
             );
 
             sourcechange();
-            vi.mocked(videoAnalytics.setContentInfo).mockClear();
+            videoAnalytics.setContentInfo.mockClear();
             play();
             expect(videoAnalytics.reportPlaybackRequested).toHaveBeenCalledTimes(2);
             expect(videoAnalytics.setContentInfo).toHaveBeenCalledWith(
@@ -471,7 +488,7 @@ describe('ConvivaHandler', () => {
 
             setSource({ sources: { src: 'https://example.com/next.mpd' } });
             sourcechange();
-            vi.mocked(videoAnalytics.setContentInfo).mockClear();
+            videoAnalytics.setContentInfo.mockClear();
             play();
             playerDispatcher.dispatch('durationchange');
             expect(streamUrls()).not.toContain('https://example.com/app.m3u8');
@@ -533,7 +550,7 @@ describe('ConvivaHandler', () => {
 
         describe('on players without manifesterror and segmenterror', () => {
             beforeEach(() => {
-                vi.mocked(playerVersionAtLeast).mockReturnValue(false);
+                HandlerClass = LegacyConvivaHandler;
             });
 
             it('reports a manifest outage once until the network comes back online', () => {
@@ -596,7 +613,7 @@ describe('ConvivaHandler', () => {
     });
 
     describe('shared Conviva SDK lifetime', () => {
-        function freshVideoAnalytics(): VideoAnalytics {
+        function freshVideoAnalytics(): FakeVideoAnalytics {
             return {
                 setPlayerInfo: vi.fn(),
                 setCallback: vi.fn(),
@@ -607,15 +624,17 @@ describe('ConvivaHandler', () => {
                 reportPlaybackError: vi.fn(),
                 reportPlaybackFailed: vi.fn(),
                 reportPlaybackEnded: vi.fn(),
+                reportAdBreakStarted: vi.fn(),
+                reportAdBreakEnded: vi.fn(),
                 release: vi.fn()
-            } as unknown as VideoAnalytics;
+            };
         }
 
         function createSecondHandler() {
             const second = createPlayer();
             const secondVideoAnalytics = freshVideoAnalytics();
-            vi.mocked(Analytics.buildVideoAnalytics).mockReturnValueOnce(secondVideoAnalytics);
-            vi.mocked(Analytics.buildAdAnalytics).mockReturnValueOnce({
+            buildVideoAnalytics.mockReturnValueOnce(secondVideoAnalytics as unknown as VideoAnalytics);
+            buildAdAnalytics.mockReturnValueOnce({
                 setCallback: vi.fn(),
                 setAdPlayerInfo: vi.fn(),
                 setAdInfo: vi.fn(),
@@ -642,7 +661,7 @@ describe('ConvivaHandler', () => {
             expect(videoAnalytics.reportPlaybackEnded).toHaveBeenCalledTimes(1);
             expect(videoAnalytics.release).toHaveBeenCalledTimes(1);
 
-            const callback = vi.mocked(secondVideoAnalytics.setCallback).mock.calls[0]?.[0] as () => void;
+            const callback = secondVideoAnalytics.setCallback.mock.calls[0]?.[0] as () => void;
             callback();
             expect(secondVideoAnalytics.reportPlaybackMetric).toHaveBeenCalled();
         });

@@ -83,7 +83,9 @@ export class ConvivaHandler {
 
     // `manifesterror` and `segmenterror` were added in THEOplayer 10.1.0; on older players the
     // deprecated `offline` and `segmentnotfound` events are still the only ones available.
-    private readonly supportsLoadingErrorEvents = playerVersionAtLeast(10, 1);
+    protected supportsLoadingErrorEvents(): boolean {
+        return playerVersionAtLeast(10, 1);
+    }
 
     private destroyed: boolean = false;
 
@@ -242,7 +244,7 @@ export class ConvivaHandler {
         this.player.addEventListener('seeking', this.onSeeking);
         this.player.addEventListener('seeked', this.onSeeked);
         this.player.addEventListener('error', this.onError);
-        if (this.supportsLoadingErrorEvents) {
+        if (this.supportsLoadingErrorEvents()) {
             this.player.addEventListener('manifesterror', this.onManifestError);
             this.player.addEventListener('segmenterror', this.onSegmentError);
         } else {
@@ -269,7 +271,7 @@ export class ConvivaHandler {
         this.player.removeEventListener('seeking', this.onSeeking);
         this.player.removeEventListener('seeked', this.onSeeked);
         this.player.removeEventListener('error', this.onError);
-        if (this.supportsLoadingErrorEvents) {
+        if (this.supportsLoadingErrorEvents()) {
             this.player.removeEventListener('manifesterror', this.onManifestError);
             this.player.removeEventListener('segmenterror', this.onSegmentError);
         } else {
