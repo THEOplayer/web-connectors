@@ -314,6 +314,39 @@ describe('ConvivaHandler', () => {
             );
         });
 
+        it.each(['before', 'after'])(
+            'reports metadata set in a sourcechange listener registered %s the connector',
+            (order) => {
+                if (order === 'before') {
+                    player.addEventListener('sourcechange', () => {
+                        handler!.setContentInfo({ appKey: 'next' });
+                    });
+                }
+                createHandler();
+                if (order === 'after') {
+                    player.addEventListener('sourcechange', () => {
+                        handler!.setContentInfo({ appKey: 'next' });
+                    });
+                }
+                play();
+
+                setSource({ sources: { src: 'next.m3u8' } });
+                sourcechange();
+                const endedAt = videoAnalytics.reportPlaybackEnded.mock.invocationCallOrder[0];
+                play();
+                expect(videoAnalytics.reportPlaybackRequested).toHaveBeenCalledTimes(2);
+
+                const appKeyCalls = videoAnalytics.setContentInfo.mock.calls
+                    .map((call, index) => ({
+                        callOrder: videoAnalytics.setContentInfo.mock.invocationCallOrder[index],
+                        data: call[0] as Record<string, unknown>
+                    }))
+                    .filter(({ data }) => data.appKey !== undefined);
+                expect(appKeyCalls.length).toBeGreaterThan(0);
+                appKeyCalls.forEach(({ callOrder }) => expect(callOrder).toBeGreaterThan(endedAt));
+            }
+        );
+
         it('does not carry over metadata of the previous source', () => {
             createHandler();
             play();
