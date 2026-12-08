@@ -1,5 +1,6 @@
 import { fromBase64StringToUint8Array, fromUint8ArrayToString } from './TypeUtils';
 
+/** Extracts a FairPlay content identifier from an SKD URL. */
 export function extractContentId(skdUrl: string): string {
     const questionMarkIndex = skdUrl.indexOf('?');
     if (questionMarkIndex >= 0) {
@@ -17,7 +18,8 @@ export function extractContentId(skdUrl: string): string {
     }
 }
 
-export function unwrapCkc(data: Uint8Array): Uint8Array {
+/** Decodes a Base64 FairPlay response, with or without CKC tags. */
+export function unwrapCkc(data: Uint8Array): Uint8Array<ArrayBuffer> {
     let license = fromUint8ArrayToString(data).trim();
     if ('<ckc>' === license.substr(0, 5) && '</ckc>' === license.substr(-6)) {
         license = license.slice(5, -6);

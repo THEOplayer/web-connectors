@@ -1,5 +1,5 @@
-import { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
-import { ComcastDrmConfiguration } from './ComcastDrmConfiguration';
+import type { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
+import type { ComcastDrmConfiguration } from './ComcastDrmConfiguration';
 import { ComcastDrmWidevineContentProtectionIntegration } from './ComcastDrmWidevineContentProtectionIntegration';
 
 export class ComcastDrmWidevineContentProtectionIntegrationFactory implements ContentProtectionIntegrationFactory {

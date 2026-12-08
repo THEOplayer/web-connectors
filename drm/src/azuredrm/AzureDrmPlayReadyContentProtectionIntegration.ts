@@ -1,5 +1,5 @@
-import { ContentProtectionIntegration, LicenseRequest, MaybeAsync, BufferSource } from 'theoplayer';
-import { AzureDrmConfiguration } from './AzureDrmConfiguration';
+import type { ContentProtectionIntegration, LicenseRequest, MaybeAsync, BufferSource } from 'theoplayer';
+import type { AzureDrmConfiguration } from './AzureDrmConfiguration';
 import { isAzureDrmDRMConfiguration } from './AzureDrmUtils';
 
 export class AzureDrmPlayReadyContentProtectionIntegration implements ContentProtectionIntegration {

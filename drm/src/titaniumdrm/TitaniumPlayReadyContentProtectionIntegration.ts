@@ -2,7 +2,7 @@ import { isTitaniumDRMConfiguration } from './TitaniumUtils';
 import { createTitaniumHeaders, TitaniumCDMType } from './TitaniumBaseRegistration';
 import type { BufferSource, ContentProtectionIntegration, LicenseRequest, MaybeAsync } from 'theoplayer';
 import type { TitaniumDrmConfiguration } from './TitaniumDrmConfiguration';
-import { CertificateRequest } from 'theoplayer';
+import type { CertificateRequest } from 'theoplayer';
 
 export class TitaniumPlayReadyContentProtectionIntegration implements ContentProtectionIntegration {
     private readonly contentProtectionConfiguration: TitaniumDrmConfiguration;

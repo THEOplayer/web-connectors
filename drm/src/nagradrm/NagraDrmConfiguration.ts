@@ -1,4 +1,4 @@
-import { DRMConfiguration } from 'theoplayer';
+import type { DRMConfiguration } from 'theoplayer';
 
 /**
  * The identifier of the Nagra integration.

@@ -1,5 +1,5 @@
-import { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
-import { EzdrmDrmConfiguration } from './EzdrmDrmConfiguration';
+import type { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
+import type { EzdrmDrmConfiguration } from './EzdrmDrmConfiguration';
 import { EzdrmFairplayContentProtectionIntegration } from './EzdrmFairplayContentProtectionIntegration';
 
 export class EzdrmFairplayContentProtectionIntegrationFactory implements ContentProtectionIntegrationFactory {

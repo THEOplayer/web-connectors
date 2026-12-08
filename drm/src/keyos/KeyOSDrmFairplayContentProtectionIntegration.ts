@@ -1,4 +1,4 @@
-import {
+import type {
     ContentProtectionIntegration,
     LicenseRequest,
     MaybeAsync,
@@ -6,7 +6,7 @@ import {
     CertificateRequest,
     LicenseResponse
 } from 'theoplayer';
-import { KeyOSDrmConfiguration } from './KeyOSDrmConfiguration';
+import type { KeyOSDrmConfiguration } from './KeyOSDrmConfiguration';
 import { isKeyOSDrmDRMConfiguration, extractContentId } from './KeyOSDrmUtils';
 import {
     fromBase64StringToUint8Array,

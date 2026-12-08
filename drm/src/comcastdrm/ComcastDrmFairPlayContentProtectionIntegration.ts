@@ -1,5 +1,11 @@
-import { BufferSource, ContentProtectionIntegration, LicenseRequest, LicenseResponse, MaybeAsync } from 'theoplayer';
-import { ComcastDrmConfiguration } from './ComcastDrmConfiguration';
+import type {
+    BufferSource,
+    ContentProtectionIntegration,
+    LicenseRequest,
+    LicenseResponse,
+    MaybeAsync
+} from 'theoplayer';
+import type { ComcastDrmConfiguration } from './ComcastDrmConfiguration';
 import { isComcastDrmDRMConfiguration } from './ComcastDrmUtils';
 import { extractContentId } from '../utils/FairplayUtils';
 import {

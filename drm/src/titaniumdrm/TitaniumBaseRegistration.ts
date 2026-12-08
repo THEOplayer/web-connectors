@@ -1,8 +1,7 @@
 import { isDeviceBasedTitaniumDRMConfiguration, isTokenBasedTitaniumDRMConfiguration } from './TitaniumUtils';
 import type { DeviceBasedTitaniumIntegrationParameters } from './TitaniumIntegrationParameters';
 import type { TitaniumDrmConfiguration } from './TitaniumDrmConfiguration';
-import type { ContentProtectionError } from 'theoplayer';
-import { ErrorCode } from 'theoplayer';
+import { type ContentProtectionError, ErrorCode } from 'theoplayer';
 import { fromObjectToBase64String } from '../utils/TypeUtils';
 
 export interface TitaniumDeviceAuthorizationData {
@@ -64,6 +63,7 @@ export const TITANIUM_CDM_DESCRIPTIONS: { [cdmType: string /* TitaniumCDMType_*/
     }
 };
 
+/** Builds the device registration data for the given key system. */
 export function getTitaniumDeviceAuthorizationData(
     integrationParameters: DeviceBasedTitaniumIntegrationParameters,
     cdmType: TitaniumCDMType
@@ -96,6 +96,7 @@ export function getTitaniumDeviceAuthorizationData(
     };
 }
 
+/** Throws a content protection error for missing device registration parameters. */
 export function createErrorForMalformedDeviceInfoConfiguration(
     configuration: TitaniumDrmConfiguration,
     cdmType: TitaniumCDMType
@@ -114,6 +115,7 @@ export function createErrorForMalformedDeviceInfoConfiguration(
     } as ContentProtectionError;
 }
 
+/** Throws a content protection error for invalid token authentication parameters. */
 export function createErrorForMalformedTokenConfiguration(
     configuration: TitaniumDrmConfiguration,
     cdmType: TitaniumCDMType
@@ -128,6 +130,7 @@ export function createErrorForMalformedTokenConfiguration(
     } as ContentProtectionError;
 }
 
+/** Formats the authorization token as a Bearer header value. */
 export function createTitaniumAuthHeader(configuration: TitaniumDrmConfiguration, cdmType: TitaniumCDMType): string {
     if (isTokenBasedTitaniumDRMConfiguration(configuration.integrationParameters)) {
         return `Bearer ${configuration.integrationParameters.authToken}`;
@@ -136,6 +139,7 @@ export function createTitaniumAuthHeader(configuration: TitaniumDrmConfiguration
     }
 }
 
+/** Encodes device registration data for the Titanium header. */
 export function createTitaniumDeviceHeader(configuration: TitaniumDrmConfiguration, cdmType: TitaniumCDMType): string {
     if (isDeviceBasedTitaniumDRMConfiguration(configuration.integrationParameters)) {
         const conf = configuration.integrationParameters as DeviceBasedTitaniumIntegrationParameters;
@@ -146,6 +150,7 @@ export function createTitaniumDeviceHeader(configuration: TitaniumDrmConfigurati
     }
 }
 
+/** Creates the Titanium request headers for the configured authentication method. */
 export function createTitaniumHeaders(
     configuration: TitaniumDrmConfiguration,
     cdmType: TitaniumCDMType

@@ -1,4 +1,4 @@
-import {
+import type {
     ContentProtectionIntegration,
     LicenseRequest,
     LicenseResponse,
@@ -6,7 +6,7 @@ import {
     BufferSource,
     CertificateRequest
 } from 'theoplayer';
-import { NagraDrmConfiguration } from './NagraDrmConfiguration';
+import type { NagraDrmConfiguration } from './NagraDrmConfiguration';
 import { isNagraDrmDRMConfiguration } from './NagraDrmUtils';
 import { fromBase64StringToArrayBuffer, fromBase64StringToString, fromUint8ArrayToObject } from '../utils/TypeUtils';
 

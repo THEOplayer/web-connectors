@@ -1,4 +1,4 @@
-import {
+import type {
     BufferSource,
     ContentProtectionIntegration,
     CertificateRequest,
@@ -6,7 +6,7 @@ import {
     LicenseResponse,
     MaybeAsync
 } from 'theoplayer';
-import { IrdetoControlConfiguration } from './IrdetoControlConfiguration';
+import type { IrdetoControlConfiguration } from './IrdetoControlConfiguration';
 
 export class IrdetoControlFairplayContentProtectionIntegration implements ContentProtectionIntegration {
     private readonly contentProtectionConfiguration: IrdetoControlConfiguration;
@@ -66,7 +66,7 @@ export class IrdetoControlFairplayContentProtectionIntegration implements Conten
     }
 
     onLicenseResponse?(response: LicenseResponse): MaybeAsync<BufferSource> {
-        return response.body;
+        return new Uint8Array(response.body);
     }
 
     extractFairplayContentId(skdUrl: string): string {

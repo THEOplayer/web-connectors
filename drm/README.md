@@ -13,6 +13,10 @@ A collection of DRM connectors for the THEOplayer Web SDK:
 - Verimatrix MultiDRM Core DRM
 - Arris Titanium DRM
 
+## Prerequisites
+
+The connector requires THEOplayer Web SDK 7, 8, 9, 10, or 11 and an account with the DRM provider you use.
+
 ## Installation
 
 Install using your favorite package manager for Node (such as `npm` or `yarn`):
@@ -30,8 +34,8 @@ yarn add @theoplayer/drm-connector-web
 ```
 
 ## Usage
-First you need to add the one of the DRM connectors to your app.
-This example uses Axinom DRM but this equivalent with all connectors:
+Register the connector for your DRM provider and key system before assigning the player source.
+This example uses Axinom Widevine:
 
 * Add as a regular script
 
@@ -60,7 +64,7 @@ This example uses Axinom DRM but this equivalent with all connectors:
 </script>
 ```
 
-To make use of the registered DRM connectors, you need :
+Set the integration ID and parameters for your source:
 
 ```javascript
 player.source = {
@@ -81,3 +85,9 @@ player.source = {
     ]
 };
 ```
+
+## Demo pages
+
+From the repository root, run `npm run build --workspace drm` and `npm run serve --workspace drm`.
+Open a demo from `drm/test/<provider>/` and use a compatible browser, a THEOplayer license,
+and a working stream and license configuration for that provider and key system.

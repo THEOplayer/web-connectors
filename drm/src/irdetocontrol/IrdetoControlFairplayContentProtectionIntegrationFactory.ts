@@ -1,5 +1,5 @@
-import { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
-import { IrdetoControlConfiguration } from './IrdetoControlConfiguration';
+import type { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
+import type { IrdetoControlConfiguration } from './IrdetoControlConfiguration';
 import { IrdetoControlFairplayContentProtectionIntegration } from './IrdetoControlFairplayContentProtectionIntegration';
 
 export class IrdetoControlFairplayContentProtectionIntegrationFactory implements ContentProtectionIntegrationFactory {

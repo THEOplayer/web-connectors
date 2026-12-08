@@ -2,6 +2,7 @@
   "name": "@theoplayer/drm-connector-web",
   "version": "0.0.0",
   "description": "External DRM connectors for the THEOplayer Web SDK",
+  "type": "module",
   "main": "dist/drm-connector.umd.js",
   "repository": {
     "type": "git",
@@ -27,10 +28,11 @@
   "scripts": {
     "clean": "rimraf lib dist",
     "bundle": "rollup -c rollup.config.mjs",
-    "build": "npm run clean && npm run bundle",
     "watch": "npm run bundle -- --watch",
+    "build": "npm run clean && npm run bundle",
     "serve": "http-server ../",
-    "test": "echo \"No tests yet\""
+    "test": "npm run test:typecheck",
+    "test:typecheck": "tsc --project . --noEmit"
   },
   "author": "THEO Technologies NV",
   "license": "MIT",

@@ -1,4 +1,4 @@
-import {
+import type {
     BufferSource,
     CertificateRequest,
     ContentProtectionIntegration,
@@ -6,7 +6,7 @@ import {
     LicenseResponse,
     MaybeAsync
 } from 'theoplayer';
-import { CastLabsDrmConfiguration } from './CastLabsDrmConfiguration';
+import type { CastLabsDrmConfiguration } from './CastLabsDrmConfiguration';
 import { unwrapCkc } from '../utils/FairplayUtils';
 import { fromObjectToBase64String, fromStringToUint8Array, fromUint8ArrayToBase64String } from '../utils/TypeUtils';
 

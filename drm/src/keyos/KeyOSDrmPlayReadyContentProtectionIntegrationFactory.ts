@@ -1,5 +1,5 @@
-import { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
-import { KeyOSDrmConfiguration } from './KeyOSDrmConfiguration';
+import type { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
+import type { KeyOSDrmConfiguration } from './KeyOSDrmConfiguration';
 import { KeyOSDrmPlayReadyContentProtectionIntegration } from './KeyOSDrmPlayReadyContentProtectionIntegration';
 
 export class KeyOSDrmPlayReadyContentProtectionIntegrationFactory implements ContentProtectionIntegrationFactory {

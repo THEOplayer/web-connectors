@@ -1,5 +1,5 @@
-import { ContentProtectionIntegration, LicenseRequest, MaybeAsync, BufferSource } from 'theoplayer';
-import { KeyOSDrmConfiguration } from './KeyOSDrmConfiguration';
+import type { ContentProtectionIntegration, LicenseRequest, MaybeAsync, BufferSource } from 'theoplayer';
+import type { KeyOSDrmConfiguration } from './KeyOSDrmConfiguration';
 import { isKeyOSDrmDRMConfiguration } from './KeyOSDrmUtils';
 
 export class KeyOSDrmWidevineContentProtectionIntegration implements ContentProtectionIntegration {

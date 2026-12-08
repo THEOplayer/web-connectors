@@ -1,6 +1,6 @@
-import { ContentProtectionIntegration, LicenseRequest, MaybeAsync, BufferSource } from 'theoplayer';
+import type { ContentProtectionIntegration, LicenseRequest, MaybeAsync, BufferSource } from 'theoplayer';
 import { isVudrmDRMConfiguration } from './VudrmUtil';
-import { VudrmDrmConfiguration } from './VudrmDrmConfiguration';
+import type { VudrmDrmConfiguration } from './VudrmDrmConfiguration';
 
 export class VudrmPlayReadyContentProtectionIntegration implements ContentProtectionIntegration {
     static DEFAULT_LICENSE_URL = 'https://playready-license.drm.technology/rightsmanager.asmx';

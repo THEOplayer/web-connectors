@@ -1,5 +1,11 @@
-import { ContentProtectionIntegration, LicenseRequest, MaybeAsync, BufferSource, CertificateRequest } from 'theoplayer';
-import { VudrmDrmConfiguration } from './VudrmDrmConfiguration';
+import type {
+    ContentProtectionIntegration,
+    LicenseRequest,
+    MaybeAsync,
+    BufferSource,
+    CertificateRequest
+} from 'theoplayer';
+import type { VudrmDrmConfiguration } from './VudrmDrmConfiguration';
 import { isVudrmDRMConfiguration } from './VudrmUtil';
 import { extractContentId } from '../utils/FairplayUtils';
 import { fromObjectToUint8Array, fromUint8ArrayToBase64String } from '../utils/TypeUtils';

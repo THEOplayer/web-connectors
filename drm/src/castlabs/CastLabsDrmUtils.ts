@@ -1,5 +1,6 @@
-import { CastLabsDrmConfiguration } from './CastLabsDrmConfiguration';
+import type { CastLabsDrmConfiguration } from './CastLabsDrmConfiguration';
 
+/** Checks whether the configuration includes the required DRMtoday identifiers. */
 export function isCastLabsDrmDRMConfiguration(configuration: CastLabsDrmConfiguration): boolean {
     return (
         configuration.integrationParameters.merchant !== undefined &&

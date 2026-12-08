@@ -1,5 +1,5 @@
-import { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
-import { NagraDrmConfiguration } from './NagraDrmConfiguration';
+import type { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
+import type { NagraDrmConfiguration } from './NagraDrmConfiguration';
 import { NagraDrmPlayReadyContentProtectionIntegration } from './NagraDrmPlayReadyContentProtectionIntegration';
 
 export class NagraDrmPlayReadyContentProtectionIntegrationFactory implements ContentProtectionIntegrationFactory {

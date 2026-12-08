@@ -1,5 +1,11 @@
-import { ContentProtectionIntegration, LicenseRequest, CertificateRequest, MaybeAsync, BufferSource } from 'theoplayer';
-import { NagraDrmConfiguration } from './NagraDrmConfiguration';
+import type {
+    ContentProtectionIntegration,
+    LicenseRequest,
+    CertificateRequest,
+    MaybeAsync,
+    BufferSource
+} from 'theoplayer';
+import type { NagraDrmConfiguration } from './NagraDrmConfiguration';
 import { isNagraDrmDRMConfiguration } from './NagraDrmUtils';
 
 export class NagraDrmPlayReadyContentProtectionIntegration implements ContentProtectionIntegration {

@@ -1,5 +1,5 @@
-import { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
-import { AxinomDrmConfiguration } from './AxinomDrmConfiguration';
+import type { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
+import type { AxinomDrmConfiguration } from './AxinomDrmConfiguration';
 import { AxinomDrmWidevineContentProtectionIntegration } from './AxinomDrmWidevineContentProtectionIntegration';
 
 export class AxinomDrmWidevineContentProtectionIntegrationFactory implements ContentProtectionIntegrationFactory {

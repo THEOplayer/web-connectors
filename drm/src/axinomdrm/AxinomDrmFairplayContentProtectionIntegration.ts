@@ -1,5 +1,11 @@
-import { ContentProtectionIntegration, LicenseRequest, MaybeAsync, BufferSource, CertificateRequest } from 'theoplayer';
-import { AxinomDrmConfiguration } from './AxinomDrmConfiguration';
+import type {
+    ContentProtectionIntegration,
+    LicenseRequest,
+    MaybeAsync,
+    BufferSource,
+    CertificateRequest
+} from 'theoplayer';
+import type { AxinomDrmConfiguration } from './AxinomDrmConfiguration';
 import { isAxinomDrmDRMConfiguration } from './AxinomDrmUtils';
 
 export class AxinomDrmFairplayContentProtectionIntegration implements ContentProtectionIntegration {

@@ -1,4 +1,4 @@
-import {
+import type {
     ContentProtectionIntegration,
     LicenseRequest,
     MaybeAsync,
@@ -7,7 +7,7 @@ import {
     CertificateRequest,
     CertificateResponse
 } from 'theoplayer';
-import { ComcastDrmConfiguration } from './ComcastDrmConfiguration';
+import type { ComcastDrmConfiguration } from './ComcastDrmConfiguration';
 import { isComcastDrmDRMConfiguration } from './ComcastDrmUtils';
 import { fromObjectToUint8Array, fromUint8ArrayToBase64String, fromUint8ArrayToString } from '../utils/TypeUtils';
 

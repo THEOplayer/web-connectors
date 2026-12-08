@@ -1,4 +1,4 @@
-import {
+import type {
     BufferSource,
     CertificateRequest,
     ContentProtectionIntegration,
@@ -6,7 +6,7 @@ import {
     LicenseResponse,
     MaybeAsync
 } from 'theoplayer';
-import { AzureDrmConfiguration } from './AzureDrmConfiguration';
+import type { AzureDrmConfiguration } from './AzureDrmConfiguration';
 import { isAzureDrmDRMConfiguration } from './AzureDrmUtils';
 import { extractContentId, unwrapCkc } from '../utils/FairplayUtils';
 import { fromStringToUint8Array, fromUint8ArrayToBase64String } from '../utils/TypeUtils';

@@ -1,6 +1,6 @@
-import { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
+import type { ContentProtectionIntegration, ContentProtectionIntegrationFactory } from 'theoplayer';
 import { VudrmPlayReadyContentProtectionIntegration } from './VudrmPlayReadyContentProtectionIntegration';
-import { VudrmDrmConfiguration } from './VudrmDrmConfiguration';
+import type { VudrmDrmConfiguration } from './VudrmDrmConfiguration';
 
 export class VudrmPlayReadyContentProtectionIntegrationFactory implements ContentProtectionIntegrationFactory {
     build(configuration: VudrmDrmConfiguration): ContentProtectionIntegration {
