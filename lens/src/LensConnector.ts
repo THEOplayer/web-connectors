@@ -11,11 +11,6 @@ import { type ContentIdProvider, THEOplayerAdapter } from './THEOplayerAdapter';
 
 const NAMESPACE = 'theoplayer';
 
-/** THEOplayer's `player.cmcd` (11.16.0+, builds with CMCD); typed from 11.17.1, while the connector builds against 11.0.0. */
-interface CmcdPlayer {
-    readonly cmcd?: { lensSessionId: string | undefined };
-}
-
 /**
  * The configuration of a {@link LensConnector}: the options of `Lens.join`, without the `namespace` and the `player`,
  * which the connector provides.
@@ -83,7 +78,8 @@ export class LensConnector {
     }
 
     private linkSession(session: LensSession | null): void {
-        const { cmcd } = this.player as CmcdPlayer;
+        // `player.cmcd` is new in THEOplayer 11.16.0, and missing in builds without CMCD.
+        const { cmcd } = this.player;
         if (cmcd) cmcd.lensSessionId = session?.sessionId;
     }
 
