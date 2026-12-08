@@ -20,7 +20,7 @@
             });
 
             THEOplayer.registerContentProtectionIntegration(
-                'titaniumdrm',
+                'titanium',
                 'widevine',
                 new THEOplayerDrmConnector.Titanium.TitaniumWidevineContentProtectionIntegrationFactory()
             );
@@ -35,7 +35,7 @@
                                 licenseAcquisitionURL: 'insert license url here'
                             },
                             preferredKeySystems: ['widevine'],
-                            integration: 'titaniumdrm',
+                            integration: 'titanium',
                             integrationParameters: {
                                 authToken: 'insert AuthToken here'
                             }
@@ -55,7 +55,7 @@
             //                     licenseAcquisitionURL: 'insert license url here'
             //                 },
             //                 preferredKeySystems: ['widevine'],
-            //                 integration: 'titaniumdrm',
+            //                 integration: 'titanium',
             //                 integrationParameters: {
             //                     accountName: 'replace with accountName',
             //                     customerName: 'replace with customerName',

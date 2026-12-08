@@ -3,7 +3,7 @@ import type { DRMConfiguration } from 'theoplayer';
 /**
  * The identifier of the Irdeto Control integration.
  */
-export type IrdetoControlIntegrationID = 'irdetocontrol';
+export type IrdetoIntegrationId = 'irdeto';
 
 /**
  * Describes the configuration of the Irdeto Control DRM integration.
@@ -12,7 +12,7 @@ export interface IrdetoControlConfiguration extends DRMConfiguration {
     /**
      * The identifier of the DRM integration.
      */
-    integration: IrdetoControlIntegrationID;
+    integration: IrdetoIntegrationId;
 
     integrationParameters?: {
         /**

@@ -3,7 +3,7 @@ import type { DRMConfiguration } from 'theoplayer';
 /**
  * The identifier of the Azure Media Services integration.
  */
-export type AzureIntegrationID = 'azure';
+export type AzureIntegrationId = 'azure';
 
 /**
  * Describes the configuration of the Azure Media Services DRM integration.
@@ -12,7 +12,7 @@ export interface AzureDrmConfiguration extends DRMConfiguration {
     /**
      * The identifier of the DRM integration.
      */
-    integration: AzureIntegrationID;
+    integration: AzureIntegrationId;
 
     /**
      * An object of key/value pairs which can be used to pass in specific parameters related to a source into a

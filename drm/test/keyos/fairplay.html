@@ -20,7 +20,7 @@
             });
 
             THEOplayer.registerContentProtectionIntegration(
-                'keyos_buydrm',
+                'keyos',
                 'fairplay',
                 new THEOplayerDrmConnector.KeyOS.KeyOSDrmFairplayContentProtectionIntegrationFactory()
             );
@@ -31,7 +31,7 @@
                         src: 'https://d2jl6e4h8300i8.cloudfront.net/netflix_meridian/4k-19.5!9/keyos-logo/g180-avc_a2.0-vbr-aac-128k/r30/hls-fp/master.m3u8',
                         type: 'application/x-mpegurl',
                         contentProtection: {
-                            integration: 'keyos_buydrm',
+                            integration: 'keyos',
                             fairplay: {
                                 certificateURL:
                                     'https://fp-keyos.licensekeyserver.com/cert/7e11400c7dccd29d0174c674397d99dd.der',

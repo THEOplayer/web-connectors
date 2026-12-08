@@ -20,7 +20,7 @@
             });
 
             THEOplayer.registerContentProtectionIntegration(
-                'irdetocontrol',
+                'irdeto',
                 'fairplay',
                 new THEOplayerDrmConnector.Irdeto.IrdetoControlFairplayContentProtectionIntegrationFactory()
             );
@@ -44,7 +44,7 @@
                                 // }
                             },
                             preferredKeySystems: ['fairplay', 'widevine', 'playready'],
-                            integration: 'irdetocontrol'
+                            integration: 'irdeto'
                             // integrationParameters: { // you can pass the key-value parameters here instead of directly through the certificate and license URL
                             //     contentId: contentId,
                             //     keyId: keyId,

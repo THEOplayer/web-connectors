@@ -20,7 +20,7 @@
             });
 
             THEOplayer.registerContentProtectionIntegration(
-                'castlabs',
+                'drmtoday',
                 'fairplay',
                 new THEOplayerDrmConnector.CastLabs.CastLabsDrmFairPlayContentProtectionIntegrationFactory()
             );
@@ -38,7 +38,7 @@
                         src: src,
                         type: 'application/x-mpegurl',
                         contentProtection: {
-                            integration: 'castlabs',
+                            integration: 'drmtoday',
                             fairplay: {
                                 licenseAcquisitionURL: licenseAcquisitionURL,
                                 certificateURL: certificateURL

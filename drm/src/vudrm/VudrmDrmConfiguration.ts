@@ -3,7 +3,7 @@ import type { DRMConfiguration } from 'theoplayer';
 /**
  * The identifier of the Vudrm integration.
  */
-export type VudrmIntegrationID = 'vudrm';
+export type VudrmIntegrationId = 'vudrm';
 
 /**
  * Describes the configuration of the Vudrm DRM integration.
@@ -28,7 +28,7 @@ export interface VudrmDrmConfiguration extends DRMConfiguration {
     /**
      * The identifier of the DRM integration.
      */
-    integration: VudrmIntegrationID;
+    integration: VudrmIntegrationId;
 
     /**
      * An object of key/value pairs which can be used to pass in specific parameters related to a source into a

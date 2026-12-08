@@ -20,7 +20,7 @@
             });
 
             THEOplayer.registerContentProtectionIntegration(
-                'verimatrixcore',
+                'verimatrix',
                 'widevine',
                 new THEOplayerDrmConnector.Verimatrix.VerimatrixCoreDrmWidevineContentProtectionIntegrationFactory()
             );
@@ -38,7 +38,7 @@
                             widevine: {
                                 licenseAcquisitionURL: licenseAcquisitionURL
                             },
-                            integration: 'verimatrixcore',
+                            integration: 'verimatrix',
                             integrationParameters: {
                                 drmToken
                             },

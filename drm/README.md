@@ -2,19 +2,19 @@
 
 A collection of DRM connectors for the THEOplayer Web SDK:
 
-| Provider                     | Package subpath | Script namespace under `THEOplayerDrmConnector` |
-| ---------------------------- | --------------- | ----------------------------------------------- |
-| Axinom DRM                   | `/axinom`       | `Axinom`                                        |
-| Microsoft Azure DRM          | `/azure`        | `Azure`                                         |
-| CastLabs DRMtoday            | `/castlabs`     | `CastLabs`                                      |
-| Comcast DRM                  | `/comcast`      | `Comcast`                                       |
-| EZDRM (FairPlay only)        | `/ezdrm`        | `EZDRM`                                         |
-| Irdeto Control               | `/irdeto`       | `Irdeto`                                        |
-| BuyDRM KeyOS                 | `/keyos`        | `KeyOS`                                         |
-| Nagra DRM                    | `/nagra`        | `Nagra`                                         |
-| Arris Titanium DRM           | `/titanium`     | `Titanium`                                      |
-| Verimatrix MultiDRM Core DRM | `/verimatrix`   | `Verimatrix`                                    |
-| Vualto VuDRM                 | `/vudrm`        | `VuDRM`                                         |
+| Provider                     | Package subpath | Integration ID | Script namespace under `THEOplayerDrmConnector` |
+| ---------------------------- | --------------- | -------------- | ----------------------------------------------- |
+| Axinom DRM                   | `/axinom`       | `axinom`       | `Axinom`                                        |
+| Microsoft Azure DRM          | `/azure`        | `azure`        | `Azure`                                         |
+| CastLabs DRMtoday            | `/castlabs`     | `drmtoday`     | `CastLabs`                                      |
+| Comcast DRM                  | `/comcast`      | `comcast`      | `Comcast`                                       |
+| EZDRM (FairPlay only)        | `/ezdrm`        | `ezdrm`        | `EZDRM`                                         |
+| Irdeto Control               | `/irdeto`       | `irdeto`       | `Irdeto`                                        |
+| BuyDRM KeyOS                 | `/keyos`        | `keyos`        | `KeyOS`                                         |
+| Nagra DRM                    | `/nagra`        | `nagra`        | `Nagra`                                         |
+| Arris Titanium DRM           | `/titanium`     | `titanium`     | `Titanium`                                      |
+| Verimatrix MultiDRM Core DRM | `/verimatrix`   | `verimatrix`   | `Verimatrix`                                    |
+| Vualto VuDRM                 | `/vudrm`        | `vudrm`        | `VuDRM`                                         |
 
 For EZDRM with Widevine or PlayReady, use the player's default implementation.
 
@@ -48,6 +48,8 @@ import { AxinomDrmWidevineContentProtectionIntegrationFactory } from '@theoplaye
 
 registerContentProtectionIntegration('axinom', 'widevine', new AxinomDrmWidevineContentProtectionIntegrationFactory());
 ```
+
+Registering a connector under a built-in integration ID makes THEOplayer use the connector instead of the built-in preintegration for that ID and key system. To keep using the built-in preintegration, don't register a connector for that pair.
 
 If you use regular script tags instead, load the provider's UMD bundle after the THEOplayer script:
 
@@ -89,3 +91,4 @@ player.source = {
 From the repository root, run `npm run build --workspace drm` and `npm run serve --workspace drm`.
 Open a demo from `drm/test/<provider>/` and use a compatible browser, a THEOplayer license,
 and a working stream and license configuration for that provider and key system.
+The CastLabs and Irdeto Widevine and PlayReady demos and the Comcast PlayReady demo do not register connectors; they use THEOplayer's own DRM handling.

@@ -20,7 +20,7 @@
             });
 
             THEOplayer.registerContentProtectionIntegration(
-                'keyos_buydrm',
+                'keyos',
                 'widevine',
                 new THEOplayerDrmConnector.KeyOS.KeyOSDrmWidevineContentProtectionIntegrationFactory()
             );
@@ -31,7 +31,7 @@
                         src: 'https://d2jl6e4h8300i8.cloudfront.net/netflix_meridian/4k-18.5!9/keyos-logo/g180-avc_a2.0-vbr-aac-128k/r30/dash-wv-pr/stream.mpd',
                         type: 'application/dash+xml',
                         contentProtection: {
-                            integration: 'keyos_buydrm',
+                            integration: 'keyos',
                             widevine: {
                                 licenseAcquisitionURL: 'https://wv-keyos.licensekeyserver.com/'
                             },

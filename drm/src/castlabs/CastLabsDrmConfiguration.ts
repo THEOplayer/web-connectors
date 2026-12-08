@@ -3,7 +3,7 @@ import type { DRMConfiguration } from 'theoplayer';
 /**
  * The identifier of the Comcast DRM integration.
  */
-export type DRMTodayIntegrationID = 'castlabs';
+export type CastLabsIntegrationId = 'drmtoday';
 
 /**
  * Describes the configuration of the Comcast DRM integration.
@@ -12,7 +12,7 @@ export interface CastLabsDrmConfiguration extends DRMConfiguration {
     /**
      * The identifier of the DRM integration.
      */
-    integration: DRMTodayIntegrationID;
+    integration: CastLabsIntegrationId;
 
     /**
      * An object of key/value pairs which can be used to pass in specific parameters related to a source into a

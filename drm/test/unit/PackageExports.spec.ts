@@ -69,6 +69,41 @@ describe('DRM package exports', () => {
         }
     });
 
+    it('exports the integration IDs used by each vendor configuration', () => {
+        const vendors = [
+            ['axinom', 'AxinomIntegrationId', 'AxinomDrmConfiguration', 'axinom'],
+            ['azure', 'AzureIntegrationId', 'AzureDrmConfiguration', 'azure'],
+            ['castlabs', 'CastLabsIntegrationId', 'CastLabsDrmConfiguration', 'drmtoday'],
+            ['comcast', 'ComcastIntegrationId', 'ComcastDrmConfiguration', 'comcast'],
+            ['ezdrm', 'EzdrmIntegrationId', 'EzdrmDrmConfiguration', 'ezdrm'],
+            ['irdeto', 'IrdetoIntegrationId', 'IrdetoControlConfiguration', 'irdeto'],
+            ['keyos', 'KeyOSIntegrationId', 'KeyOSDrmConfiguration', 'keyos'],
+            ['nagra', 'NagraIntegrationId', 'NagraDrmConfiguration', 'nagra'],
+            ['titanium', 'TitaniumIntegrationId', 'TitaniumDrmConfiguration', 'titanium'],
+            ['verimatrix', 'VerimatrixIntegrationId', 'VerimatrixCoreDrmConfiguration', 'verimatrix'],
+            ['vudrm', 'VudrmIntegrationId', 'VudrmDrmConfiguration', 'vudrm']
+        ].map(([vendor, alias, config, id]) => ({
+            path: fileURLToPath(new URL(`types/${vendor}/index.d.ts`, dist)),
+            alias,
+            config,
+            id
+        }));
+        const program = ts.createProgram(
+            vendors.map(({ path }) => path),
+            { moduleResolution: ts.ModuleResolutionKind.Bundler, types: [] }
+        );
+        const checker = program.getTypeChecker();
+        for (const { path, alias, config, id } of vendors) {
+            const module = checker.getSymbolAtLocation(program.getSourceFile(path)!);
+            const exports = checker.getExportsOfModule(module!);
+            const idType = checker.getDeclaredTypeOfSymbol(exports.find(({ name }) => name === alias)!);
+            const configType = checker.getDeclaredTypeOfSymbol(exports.find(({ name }) => name === config)!);
+            expect(idType.isStringLiteral() && idType.value, alias).toBe(id);
+            const integration = configType.getProperty('integration')!;
+            expect(checker.getTypeOfSymbolAtLocation(integration, integration.valueDeclaration!), config).toBe(idType);
+        }
+    });
+
     it.each(['TypeUtils.ts', 'FairplayUtils.ts'])('emits %s in one shared ESM chunk', (source) => {
         const sourceMaps = readdirSync(dist, { encoding: 'utf8', recursive: true })
             .filter((file) => file.endsWith('.js.map') && !file.endsWith('.umd.js.map'))

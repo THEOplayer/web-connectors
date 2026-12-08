@@ -4,14 +4,14 @@ import type { VerimatrixCoreIntegrationParameters } from './VerimatrixCoreIntegr
 /**
  * The identifier of the Ezdrm integration.
  */
-export type VerimatrixCoreDrmIntegrationID = 'verimatrixcoredrmCustom';
+export type VerimatrixIntegrationId = 'verimatrix';
 
 /**
  * Describes the configuration of the Verimatrix Core DRM integration.
  *
  * ```
  * const drmConfiguration = {
- *      integration : 'verimatrixcoredrmCustom',
+ *      integration : 'verimatrix',
  *      fairplay: {
  *          certificateURL: 'yourCertificateUrl',
  *          licenseAcquisitionURL: 'yourLicenseAcquisitionURL'
@@ -23,7 +23,7 @@ export interface VerimatrixCoreDrmConfiguration extends DRMConfiguration {
     /**
      * The identifier of the DRM integration.
      */
-    integration: VerimatrixCoreDrmIntegrationID;
+    integration: VerimatrixIntegrationId;
 
     integrationParameters: VerimatrixCoreIntegrationParameters;
 }

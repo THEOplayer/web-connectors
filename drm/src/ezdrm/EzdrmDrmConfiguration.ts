@@ -3,7 +3,7 @@ import type { DRMConfiguration } from 'theoplayer';
 /**
  * The identifier of the Ezdrm integration.
  */
-export type EzdrmIntegrationID = 'ezdrm';
+export type EzdrmIntegrationId = 'ezdrm';
 
 /**
  * Describes the configuration of the Ezdrm DRM integration.
@@ -22,5 +22,5 @@ export interface EzdrmDrmConfiguration extends DRMConfiguration {
     /**
      * The identifier of the DRM integration.
      */
-    integration: EzdrmIntegrationID;
+    integration: EzdrmIntegrationId;
 }

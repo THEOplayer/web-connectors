@@ -3,7 +3,7 @@ import type { DRMConfiguration } from 'theoplayer';
 /**
  * The identifier of the KeyOS BuyDRM integration.
  */
-export type KeyOSIntegrationId = 'keyos_buydrm';
+export type KeyOSIntegrationId = 'keyos';
 
 /**
  * Describes the configuration of the KeyOS BuyDRM DRM integration.
