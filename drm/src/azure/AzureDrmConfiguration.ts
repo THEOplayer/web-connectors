@@ -1,12 +1,14 @@
 import type { DRMConfiguration } from 'theoplayer';
 
 /**
- * The identifier of the Azure Media Services integration.
+ * The identifier of the legacy {@link AzureDrmConfiguration | Azure Media Services DRM integration}.
  */
 export type AzureIntegrationId = 'azure';
 
 /**
- * Describes the configuration of the Azure Media Services DRM integration.
+ * Configuration for the legacy Azure Media Services DRM integration. Azure Media Services retired on June 30, 2024.
+ * Compatible servers must accept Bearer-token authentication for license requests and, for FairPlay,
+ * support the certificate and SPC/CKC exchange used by Azure Media Services.
  */
 export interface AzureDrmConfiguration extends DRMConfiguration {
     /**

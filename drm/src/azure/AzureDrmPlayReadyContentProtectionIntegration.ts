@@ -2,6 +2,7 @@ import type { ContentProtectionIntegration, LicenseRequest, MaybeAsync, BufferSo
 import type { AzureDrmConfiguration } from './AzureDrmConfiguration';
 import { isAzureDrmDRMConfiguration } from './AzureDrmUtils';
 
+/** The legacy {@link AzureDrmConfiguration | Azure Media Services} PlayReady integration. */
 export class AzureDrmPlayReadyContentProtectionIntegration implements ContentProtectionIntegration {
     private readonly contentProtectionConfiguration: AzureDrmConfiguration;
 

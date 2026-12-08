@@ -11,6 +11,7 @@ import { isAzureDrmDRMConfiguration } from './AzureDrmUtils';
 import { extractContentId, unwrapCkc } from '../utils/FairplayUtils';
 import { fromStringToUint8Array, fromUint8ArrayToBase64String } from '../utils/TypeUtils';
 
+/** The legacy {@link AzureDrmConfiguration | Azure Media Services} FairPlay integration. */
 export class AzureDrmFairplayContentProtectionIntegration implements ContentProtectionIntegration {
     private readonly contentProtectionConfiguration: AzureDrmConfiguration;
     private contentId: string | undefined = undefined;

@@ -2,19 +2,19 @@
 
 A collection of DRM connectors for the THEOplayer Web SDK:
 
-| Provider                     | Package subpath | Integration ID | Script namespace under `THEOplayerDrmConnector` |
-| ---------------------------- | --------------- | -------------- | ----------------------------------------------- |
-| Axinom DRM                   | `/axinom`       | `axinom`       | `Axinom`                                        |
-| Microsoft Azure DRM          | `/azure`        | `azure`        | `Azure`                                         |
-| CastLabs DRMtoday            | `/castlabs`     | `drmtoday`     | `CastLabs`                                      |
-| Comcast DRM                  | `/comcast`      | `comcast`      | `Comcast`                                       |
-| EZDRM (FairPlay only)        | `/ezdrm`        | `ezdrm`        | `EZDRM`                                         |
-| Irdeto Control               | `/irdeto`       | `irdeto`       | `Irdeto`                                        |
-| BuyDRM KeyOS                 | `/keyos`        | `keyos`        | `KeyOS`                                         |
-| Nagra DRM                    | `/nagra`        | `nagra`        | `Nagra`                                         |
-| Arris Titanium DRM           | `/titanium`     | `titanium`     | `Titanium`                                      |
-| Verimatrix MultiDRM Core DRM | `/verimatrix`   | `verimatrix`   | `Verimatrix`                                    |
-| Vualto VuDRM                 | `/vudrm`        | `vudrm`        | `VuDRM`                                         |
+| Provider                                                    | Package subpath | Integration ID | Script namespace under `THEOplayerDrmConnector` |
+| ----------------------------------------------------------- | --------------- | -------------- | ----------------------------------------------- |
+| Axinom DRM                                                  | `/axinom`       | `axinom`       | `Axinom`                                        |
+| [Microsoft Azure DRM (legacy)](#microsoft-azure-drm-legacy) | `/azure`        | `azure`        | `Azure`                                         |
+| CastLabs DRMtoday                                           | `/castlabs`     | `drmtoday`     | `CastLabs`                                      |
+| Comcast DRM                                                 | `/comcast`      | `comcast`      | `Comcast`                                       |
+| EZDRM (FairPlay only)                                       | `/ezdrm`        | `ezdrm`        | `EZDRM`                                         |
+| Irdeto Control                                              | `/irdeto`       | `irdeto`       | `Irdeto`                                        |
+| BuyDRM KeyOS                                                | `/keyos`        | `keyos`        | `KeyOS`                                         |
+| Nagra DRM                                                   | `/nagra`        | `nagra`        | `Nagra`                                         |
+| Arris Titanium DRM                                          | `/titanium`     | `titanium`     | `Titanium`                                      |
+| Verimatrix MultiDRM Core DRM                                | `/verimatrix`   | `verimatrix`   | `Verimatrix`                                    |
+| Vualto VuDRM                                                | `/vudrm`        | `vudrm`        | `VuDRM`                                         |
 
 For EZDRM with Widevine or PlayReady, use the player's default implementation.
 
@@ -85,6 +85,11 @@ player.source = {
     ]
 };
 ```
+
+### Microsoft Azure DRM (legacy)
+
+This connector was built for [Azure Media Services, which retired on June 30, 2024](https://learn.microsoft.com/en-us/previous-versions/azure/media-services/latest/azure-media-services-retirement).
+It only works with compatible servers that accept Bearer-token authentication for license requests and, for FairPlay, provide the compatible certificate and SPC/CKC exchange.
 
 ## Demo pages
 

@@ -2,6 +2,7 @@ import type { ContentProtectionIntegration, LicenseRequest, MaybeAsync, BufferSo
 import type { AzureDrmConfiguration } from './AzureDrmConfiguration';
 import { isAzureDrmDRMConfiguration } from './AzureDrmUtils';
 
+/** The legacy {@link AzureDrmConfiguration | Azure Media Services} Widevine integration. */
 export class AzureDrmWidevineContentProtectionIntegration implements ContentProtectionIntegration {
     private readonly contentProtectionConfiguration: AzureDrmConfiguration;
 
