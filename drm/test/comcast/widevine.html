@@ -6,7 +6,7 @@
         <link rel="stylesheet" type="text/css" href="style.css" />
         <link rel="stylesheet" type="text/css" href="../../../node_modules/theoplayer/ui.css" />
         <script src="../../../node_modules/theoplayer/THEOplayer.js"></script>
-        <script src="../../dist/drm-connector.umd.js"></script>
+        <script src="../../dist/comcast.umd.js"></script>
     </head>
     <body>
         <div class="row">
@@ -92,7 +92,7 @@
                     THEOplayer.registerContentProtectionIntegration(
                         'comcast',
                         'widevine',
-                        new THEOplayerDrmConnector.ComcastDrmWidevineContentProtectionIntegrationFactory()
+                        new THEOplayerDrmConnector.Comcast.ComcastDrmWidevineContentProtectionIntegrationFactory()
                     );
                     const licenseAcquisitionURL =
                         'https://widevine.entitlement' +

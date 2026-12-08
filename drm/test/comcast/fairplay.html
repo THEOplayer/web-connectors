@@ -5,6 +5,8 @@
         <title>Comcast DRM FairPlay Test</title>
         <link rel="stylesheet" type="text/css" href="style.css" />
         <link rel="stylesheet" type="text/css" href="//cdn.theoplayer.com/dash/theoplayer/ui.css" />
+        <script src="../../../node_modules/theoplayer/THEOplayer.js"></script>
+        <script src="../../dist/comcast.umd.js"></script>
     </head>
     <body>
         <div class="row">
@@ -46,7 +48,7 @@
             THEOplayer.registerContentProtectionIntegration(
                 'comcast',
                 'fairplay',
-                new THEOplayerDrmConnector.ComcastDrmFairPlayContentProtectionIntegrationFactory()
+                new THEOplayerDrmConnector.Comcast.ComcastDrmFairPlayContentProtectionIntegrationFactory()
             );
 
             let configureStream = function (src, token, releasePid, account, region, certificateURL) {

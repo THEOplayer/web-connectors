@@ -1,17 +1,22 @@
 # drm-connector-web
 
 A collection of DRM connectors for the THEOplayer Web SDK:
-- Axinom DRM
-- Microsoft Azure DRM
-- CastLabs DRMtoday
-- Comcast DRM
-- EZDRM (only for Fairplay, as Widevine and PlayReady can use the default implementation)
-- Irdeto Control
-- BuyDRM KeyOS
-- Nagra DRM
-- Vualto VuDRM
-- Verimatrix MultiDRM Core DRM
-- Arris Titanium DRM
+
+| Provider                     | Package subpath | Script namespace under `THEOplayerDrmConnector` |
+| ---------------------------- | --------------- | ----------------------------------------------- |
+| Axinom DRM                   | `/axinom`       | `Axinom`                                        |
+| Microsoft Azure DRM          | `/azure`        | `Azure`                                         |
+| CastLabs DRMtoday            | `/castlabs`     | `CastLabs`                                      |
+| Comcast DRM                  | `/comcast`      | `Comcast`                                       |
+| EZDRM (FairPlay only)        | `/ezdrm`        | `EZDRM`                                         |
+| Irdeto Control               | `/irdeto`       | `Irdeto`                                        |
+| BuyDRM KeyOS                 | `/keyos`        | `KeyOS`                                         |
+| Nagra DRM                    | `/nagra`        | `Nagra`                                         |
+| Arris Titanium DRM           | `/titanium`     | `Titanium`                                      |
+| Verimatrix MultiDRM Core DRM | `/verimatrix`   | `Verimatrix`                                    |
+| Vualto VuDRM                 | `/vudrm`        | `VuDRM`                                         |
+
+For EZDRM with Widevine or PlayReady, use the player's default implementation.
 
 ## Prerequisites
 
@@ -34,35 +39,30 @@ yarn add @theoplayer/drm-connector-web
 ```
 
 ## Usage
-Register the connector for your DRM provider and key system before assigning the player source.
-This example uses Axinom Widevine:
 
-* Add as a regular script
+Prefer importing the subpath for your DRM provider. Register the connector for your provider and key system before assigning the player source. For example, to use Axinom Widevine:
+
+```javascript
+import { registerContentProtectionIntegration } from 'theoplayer';
+import { AxinomDrmWidevineContentProtectionIntegrationFactory } from '@theoplayer/drm-connector-web/axinom';
+
+registerContentProtectionIntegration('axinom', 'widevine', new AxinomDrmWidevineContentProtectionIntegrationFactory());
+```
+
+If you use regular script tags instead, load the provider's UMD bundle after the THEOplayer script:
 
 ```html
-<script type="text/javascript" src="path/to/drm-connector.umd.js"></script>
-<script type="text/javascript">
-    // This registers the Widevine connector for Axinom DRM.
+<script src="path/to/axinom.umd.js"></script>
+<script>
     THEOplayer.registerContentProtectionIntegration(
         'axinom',
         'widevine',
-        new THEOplayerDrmConnector.AxinomDrmWidevineContentProtectionIntegrationFactory()
+        new THEOplayerDrmConnector.Axinom.AxinomDrmWidevineContentProtectionIntegrationFactory()
     );
 </script>
 ```
 
-* Add as an ES2015 module
-
-```html
-<script type="module">
-    import { AxinomDrmWidevineContentProtectionIntegrationFactory } from "path/to/drm-connector.esm.js";
-    THEOplayer.registerContentProtectionIntegration(
-        'axinom',
-        'widevine',
-        new AxinomDrmWidevineContentProtectionIntegrationFactory()
-    );
-</script>
-```
+The root import `@theoplayer/drm-connector-web` and the `drm-connector.umd.js` bundle remain available if you need all integrations.
 
 Set the integration ID and parameters for your source:
 
@@ -77,9 +77,7 @@ player.source = {
                     // This is specific for Axinom.
                     token: '<insert-your-axinom-token-here>'
                 },
-                widevine: { ... },
-                playready: { ... },
-                fairplay: { ... }
+                widevine: { licenseAcquisitionURL: '<insert-your-license-url-here>' }
             }
         }
     ]

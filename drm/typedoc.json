@@ -4,7 +4,7 @@
     "../typedoc.base.json"
   ],
   "entryPoints": [
-    "src/index.ts"
+    "src/*/index.ts"
   ],
   "tsconfig": "tsconfig.json",
   "readme": "README.md",

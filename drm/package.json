@@ -21,6 +21,61 @@
       "import": "./dist/drm-connector.esm.js",
       "require": "./dist/drm-connector.umd.js"
     },
+    "./axinom": {
+      "types": "./dist/types/axinom/index.d.ts",
+      "import": "./dist/axinom.esm.js",
+      "require": "./dist/axinom.umd.js"
+    },
+    "./azure": {
+      "types": "./dist/types/azure/index.d.ts",
+      "import": "./dist/azure.esm.js",
+      "require": "./dist/azure.umd.js"
+    },
+    "./castlabs": {
+      "types": "./dist/types/castlabs/index.d.ts",
+      "import": "./dist/castlabs.esm.js",
+      "require": "./dist/castlabs.umd.js"
+    },
+    "./comcast": {
+      "types": "./dist/types/comcast/index.d.ts",
+      "import": "./dist/comcast.esm.js",
+      "require": "./dist/comcast.umd.js"
+    },
+    "./ezdrm": {
+      "types": "./dist/types/ezdrm/index.d.ts",
+      "import": "./dist/ezdrm.esm.js",
+      "require": "./dist/ezdrm.umd.js"
+    },
+    "./irdeto": {
+      "types": "./dist/types/irdeto/index.d.ts",
+      "import": "./dist/irdeto.esm.js",
+      "require": "./dist/irdeto.umd.js"
+    },
+    "./keyos": {
+      "types": "./dist/types/keyos/index.d.ts",
+      "import": "./dist/keyos.esm.js",
+      "require": "./dist/keyos.umd.js"
+    },
+    "./nagra": {
+      "types": "./dist/types/nagra/index.d.ts",
+      "import": "./dist/nagra.esm.js",
+      "require": "./dist/nagra.umd.js"
+    },
+    "./titanium": {
+      "types": "./dist/types/titanium/index.d.ts",
+      "import": "./dist/titanium.esm.js",
+      "require": "./dist/titanium.umd.js"
+    },
+    "./verimatrix": {
+      "types": "./dist/types/verimatrix/index.d.ts",
+      "import": "./dist/verimatrix.esm.js",
+      "require": "./dist/verimatrix.umd.js"
+    },
+    "./vudrm": {
+      "types": "./dist/types/vudrm/index.d.ts",
+      "import": "./dist/vudrm.esm.js",
+      "require": "./dist/vudrm.umd.js"
+    },
     "./dist/*": "./dist/*",
     "./package": "./package.json",
     "./package.json": "./package.json"
