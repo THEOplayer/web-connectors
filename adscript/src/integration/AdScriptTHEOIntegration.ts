@@ -77,7 +77,7 @@ export class AdScriptTHEOIntegration {
         this.player.addEventListener('ended', this.onEnded); // TODO
         this.player.addEventListener('volumechange', this.onVolumeChange);
         this.player.addEventListener('ratechange', this.onRateChange);
-        this.player.addEventListener('presentationmodechange', this.onPresentationModeChange);
+        this.player.presentation.addEventListener('presentationmodechange', this.onPresentationModeChange);
         window.addEventListener('resize', this.reportPlayerState);
         window.addEventListener('blur', this.reportPlayerState);
         window.addEventListener('focus', this.reportPlayerState);
@@ -102,7 +102,7 @@ export class AdScriptTHEOIntegration {
         this.player.removeEventListener('ended', this.onEnded); // TODO
         this.player.removeEventListener('volumechange', this.onVolumeChange);
         this.player.removeEventListener('ratechange', this.onRateChange);
-        this.player.removeEventListener('presentationmodechange', this.onPresentationModeChange);
+        this.player.presentation.removeEventListener('presentationmodechange', this.onPresentationModeChange);
         window.removeEventListener('resize', this.reportPlayerState);
         window.removeEventListener('blur', this.reportPlayerState);
         window.removeEventListener('focus', this.reportPlayerState);
