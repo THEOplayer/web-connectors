@@ -14,7 +14,8 @@
     "gemius",
     "nielsen",
     "yospace",
-    "conviva"
+    "conviva",
+    "lens"
   ],
   "scripts": {
     "changeset:version": "changeset version && node .changeset/post-process.mjs",
@@ -46,7 +47,7 @@
     "prettier": "^3.6.2",
     "rimraf": "^6.0.1",
     "rollup": "^4.50.1",
-    "theoplayer": "^11",
+    "theoplayer": "^11.17.1",
     "ts-node": "^10.9.2",
     "tslib": "^2.8.1",
     "typedoc": "^0.28.12",
