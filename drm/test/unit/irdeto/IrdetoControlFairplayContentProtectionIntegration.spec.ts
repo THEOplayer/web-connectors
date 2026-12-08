@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IrdetoControlFairplayContentProtectionIntegration } from '../../../src/irdetocontrol/IrdetoControlFairplayContentProtectionIntegration';
+import { IrdetoControlFairplayContentProtectionIntegration } from '../../../src/irdeto/IrdetoControlFairplayContentProtectionIntegration';
 import { makeLicenseResponse } from '../LicenseTestUtils';
 
 describe('Irdeto Control FairPlay', () => {

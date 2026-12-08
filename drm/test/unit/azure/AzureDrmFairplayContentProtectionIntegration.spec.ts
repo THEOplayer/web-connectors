@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AzureDrmFairplayContentProtectionIntegration } from '../../../src/azuredrm/AzureDrmFairplayContentProtectionIntegration';
+import { AzureDrmFairplayContentProtectionIntegration } from '../../../src/azure/AzureDrmFairplayContentProtectionIntegration';
 import { makeLicenseRequest, makeLicenseResponse } from '../LicenseTestUtils';
 
 describe('Azure FairPlay', () => {

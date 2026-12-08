@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AxinomDrmWidevineContentProtectionIntegration } from '../../../src/axinomdrm/AxinomDrmWidevineContentProtectionIntegration';
+import { AxinomDrmWidevineContentProtectionIntegration } from '../../../src/axinom/AxinomDrmWidevineContentProtectionIntegration';
 import { makeLicenseRequest } from '../LicenseTestUtils';
 
 describe('Axinom Widevine', () => {
