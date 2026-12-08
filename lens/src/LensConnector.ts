@@ -11,7 +11,7 @@ import { type ContentIdProvider, THEOplayerAdapter } from './THEOplayerAdapter';
 
 const NAMESPACE = 'theoplayer';
 
-/** THEOplayer's internal `player.cmcd` (11.16.0+, builds with CMCD); it is not in the published typings. */
+/** THEOplayer's `player.cmcd` (11.16.0+, builds with CMCD); typed from 11.17.1, while the connector builds against 11.0.0. */
 interface CmcdPlayer {
     readonly cmcd?: { lensSessionId: string | undefined };
 }
