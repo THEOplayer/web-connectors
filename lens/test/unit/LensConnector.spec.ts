@@ -13,7 +13,6 @@ describe('LensConnector', () => {
 
     const connect = () =>
         new LensConnector(player.asPlayer, {
-            heartbeatMs: 0,
             destinations: [{ url: DESTINATION, format: 'json' }]
         });
     const states = () => reports.filter((report) => report.e === 'ps').map((report) => report.sta);
