@@ -43,6 +43,8 @@ First you need to define the Conviva metadata and configuration:
     };
 ```
 
+Set `debug` to `true` to send Conviva data to the gateway configured with `gatewayUrl` (for example a Conviva test gateway) together with debug logging; use this for testing only. With `debug: false` the Conviva production gateway is used and `gatewayUrl` is ignored.
+
 Optionally, you can include device metadata in the ConvivaConfiguration object. Note that `SCREEN_RESOLUTION_WIDTH`, `SCREEN_RESOLUTION_HEIGHT` and `SCREEN_RESOLUTION_SCALE_FACTOR` are the only fields that Conviva will auto-collect on most web-based platforms.
 
 ```typescript
@@ -91,9 +93,12 @@ Using these configs you can create the Conviva connector with THEOplayer.
 
 The Conviva connector is now ready to start a session once THEOplayer starts playing a source.
 
+Note that the Conviva SDK configuration (`customerKey`, `debug`, `gatewayUrl`) is shared page-wide: the configuration of the first created connector applies to all connectors on the page until the last connector is destroyed.
+
 Note that the `convivaMetadata` provided to the `ConvivaConnector` constructor is primarily used to pass application specific information to Conviva. 
 Source specific metadata can be provided through the connector's `setContentInfo` method. 
-This data does not carry over to the following sources and needs to be set after the `sourcechange` event has been received.
+This data does not carry over to the following sources and can be set either right after setting a source to the player or after the `sourcechange` event has been received.
+When the same source object is set again, set the metadata on the `sourcechange` event instead.
 
 ```js
 player.source = exampleSource;
