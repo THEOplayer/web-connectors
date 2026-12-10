@@ -307,6 +307,9 @@ export class ConvivaHandler {
             this.player.videoHeight
         );
         const activeVideoTrack = this.player.videoTracks.find((track) => track.enabled);
+        // At start-up the video track of an A/V stream can still be disabled until about
+        // `loadedmetadata`; waiting for future data avoids briefly reporting the audio
+        // bitrate for such streams.
         const activeQuality = activeVideoTrack
             ? activeVideoTrack.activeQuality
             : this.player.readyState >= 3 /*HAVE_FUTURE_DATA*/
