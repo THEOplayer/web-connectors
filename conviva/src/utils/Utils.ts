@@ -137,7 +137,7 @@ export function isPastInterstitial(interstitial: Interstitial, currentTime: numb
 }
 
 export function versionAtLeast(versionString: string, major: number, minor: number): boolean {
-    const [majorPart, minorPart] = versionString.split('.').map(Number);
+    const [majorPart, minorPart] = versionString.split('.', 2).map(Number);
     return majorPart > major || (majorPart === major && minorPart >= minor);
 }
 

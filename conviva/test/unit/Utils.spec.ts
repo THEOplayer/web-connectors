@@ -23,7 +23,9 @@ describe('versionAtLeast', () => {
     it.each([
         ['8.12.0', false],
         ['10.0.1', false],
+        ['10.0.9', false],
         ['10.1.0', true],
+        ['10.1.0-beta.2', true],
         ['10.14.0', true],
         ['11.16.1', true]
     ])('checks whether version %s is at least 10.1', (versionString, expected) => {
