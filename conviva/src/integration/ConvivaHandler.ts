@@ -63,7 +63,6 @@ export class ConvivaHandler {
     // connector-generated values in `customMetadata` so it is not overridden by them.
     private appMetadata: ConvivaMetadata = {};
     private upcomingAppMetadata: ConvivaMetadata | undefined;
-    private hasDataSinceSourceChange: boolean = false;
     private manifestOfflineReported: boolean = false;
 
     private convivaVideoAnalytics: VideoAnalytics | undefined;
@@ -181,11 +180,8 @@ export class ConvivaHandler {
     }
 
     private isSourceChangePending(): boolean {
-        // The source setter resets `readyState` to 0; when the current load already had data,
-        // that also recognizes the same source object being assigned again.
-        return (
-            this.player.source !== this.currentSource || (this.player.readyState === 0 && this.hasDataSinceSourceChange)
-        );
+        // The setter updates `player.source` synchronously; `sourcechange` follows later.
+        return this.player.source !== this.currentSource;
     }
 
     private resetUpcomingMetadataIfSuperseded(): void {
@@ -264,7 +260,6 @@ export class ConvivaHandler {
         }
         this.player.addEventListener('sourcechange', this.onSourceChange);
         this.player.addEventListener('currentsourcechange', this.onCurrentSourceChange);
-        this.player.addEventListener('loadedmetadata', this.onLoadedMetadata);
         this.player.addEventListener('ended', this.onEnded);
         this.player.addEventListener('durationchange', this.onDurationChange);
         this.player.addEventListener('destroy', this.onDestroy);
@@ -291,7 +286,6 @@ export class ConvivaHandler {
         }
         this.player.removeEventListener('sourcechange', this.onSourceChange);
         this.player.removeEventListener('currentsourcechange', this.onCurrentSourceChange);
-        this.player.removeEventListener('loadedmetadata', this.onLoadedMetadata);
         this.player.removeEventListener('ended', this.onEnded);
         this.player.removeEventListener('durationchange', this.onDurationChange);
         this.player.removeEventListener('destroy', this.onDestroy);
@@ -498,7 +492,6 @@ export class ConvivaHandler {
     private readonly onSourceChange = () => {
         this.maybeReportPlaybackEnded();
         this.currentSource = this.player.source;
-        this.hasDataSinceSourceChange = false;
         this.manifestOfflineReported = false;
         // Move the metadata held back for the new load into the current one, unless a newer
         // source was assigned in between and superseded it.
@@ -507,10 +500,6 @@ export class ConvivaHandler {
         this.appMetadata = this.upcomingSource === this.player.source ? (this.upcomingAppMetadata ?? {}) : {};
         this.upcomingAppMetadata = undefined;
         this.upcomingSource = undefined;
-    };
-
-    private readonly onLoadedMetadata = () => {
-        this.hasDataSinceSourceChange = true;
     };
 
     private readonly onCurrentSourceChange = (event: CurrentSourceChangeEvent) => {
