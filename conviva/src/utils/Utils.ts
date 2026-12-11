@@ -154,6 +154,33 @@ export function calculateStreamType(player: ChromelessPlayer) {
     }
 }
 
+const LIVE_EDGE_THRESHOLD = 10;
+
+export function supportsLiveMetrics(): boolean {
+    return Constants.Playback.LIVE_LATENCY !== undefined && Constants.Playback.IS_AT_LIVE_EDGE !== undefined;
+}
+
+export function calculateLiveLatency(player: ChromelessPlayer): number | undefined {
+    const programDateTime = player.currentProgramDateTime?.getTime();
+    if (player.duration !== Infinity || programDateTime === undefined) {
+        return undefined;
+    }
+    const currentLatency = player.latency?.currentLatency;
+    return Math.round(currentLatency !== undefined ? currentLatency * 1000 : Date.now() - programDateTime);
+}
+
+export function calculateIsAtLiveEdge(player: ChromelessPlayer): boolean | undefined {
+    const { seekable } = player;
+    if (player.duration !== Infinity || seekable.length === 0) {
+        return undefined;
+    }
+    const distanceFromLiveEdge = seekable.end(seekable.length - 1) - player.currentTime;
+    if (!Number.isFinite(distanceFromLiveEdge)) {
+        return undefined;
+    }
+    return !player.paused && distanceFromLiveEdge <= LIVE_EDGE_THRESHOLD;
+}
+
 export function calculateEncodingType(source: TypedSource | undefined): string | null {
     switch (source?.type) {
         case EncodingType.DASH:

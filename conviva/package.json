@@ -45,7 +45,7 @@
     "package.json"
   ],
   "peerDependencies": {
-    "@convivainc/conviva-js-coresdk": "^4.7.4",
+    "@convivainc/conviva-js-coresdk": "^4.9.0",
     "@theoplayer/yospace-connector-web": "^2.1.2 || ^3",
     "theoplayer": "^8.12.0 || ^9 || ^10 || ^11"
   },
@@ -55,6 +55,6 @@
     }
   },
   "devDependencies": {
-    "@convivainc/conviva-js-coresdk": "^4.8.0"
+    "@convivainc/conviva-js-coresdk": "^4.9.0"
   }
 }

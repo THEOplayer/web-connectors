@@ -23,13 +23,15 @@ import {
     collectDefaultDeviceMetadata,
     collectPlaybackConfigMetadata,
     collectPlayerInfo,
-    collectAdDescriptionMetadata
+    collectAdDescriptionMetadata,
+    supportsLiveMetrics
 } from '../utils/Utils';
 import { AdReporter } from './ads/AdReporter';
 import { YospaceAdReporter } from './ads/YospaceAdReporter';
 import { UplynkAdReporter } from './ads/UplynkAdReporter';
 import { ErrorReportBuilder } from '../utils/ErrorReportBuilder';
 import { THEOliveReporter } from './theolive/THEOliveReporter';
+import { LiveReporter } from './live/LiveReporter';
 
 enum CustomConstants {
     ENCODING_TYPE = 'encoding_type'
@@ -55,6 +57,7 @@ export class ConvivaHandler {
     private THEOliveReporter: THEOliveReporter | undefined;
     private yospaceAdReporter: YospaceAdReporter | undefined;
     private uplynkAdReporter: UplynkAdReporter | undefined;
+    private liveReporter: LiveReporter | undefined;
 
     private currentSource: SourceDescription | undefined;
     private playbackRequested: boolean = false;
@@ -261,6 +264,9 @@ export class ConvivaHandler {
             }
             this.convivaVideoAnalytics!.reportPlaybackRequested(this.convivaMetadata);
             this.reportMetadata();
+            if (supportsLiveMetrics()) {
+                this.liveReporter = new LiveReporter(this.player, this.convivaVideoAnalytics!);
+            }
         }
     }
 
@@ -413,10 +419,12 @@ export class ConvivaHandler {
         this.uplynkAdReporter?.destroy();
         this.yospaceAdReporter?.destroy();
         this.THEOliveReporter?.destroy();
+        this.liveReporter?.destroy();
         this.adReporter = undefined;
         this.uplynkAdReporter = undefined;
         this.yospaceAdReporter = undefined;
         this.THEOliveReporter = undefined;
+        this.liveReporter = undefined;
 
         this.convivaAdAnalytics?.release();
         this.convivaVideoAnalytics?.release();
