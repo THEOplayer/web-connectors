@@ -125,4 +125,9 @@ describe('calculateIsAtLiveEdge', () => {
         expect(calculateIsAtLiveEdge(fakePlayer({ duration: NaN, seekableEnd: 100 }))).toBeUndefined();
         expect(calculateIsAtLiveEdge(fakePlayer({}))).toBeUndefined();
     });
+
+    it('is unknown while the live point or current time is not a number', () => {
+        expect(calculateIsAtLiveEdge(fakePlayer({ currentTime: 100, seekableEnd: NaN }))).toBeUndefined();
+        expect(calculateIsAtLiveEdge(fakePlayer({ currentTime: NaN, seekableEnd: 104 }))).toBeUndefined();
+    });
 });

@@ -174,7 +174,11 @@ export function calculateIsAtLiveEdge(player: ChromelessPlayer): boolean | undef
     if (player.duration !== Infinity || seekable.length === 0) {
         return undefined;
     }
-    return !player.paused && seekable.end(seekable.length - 1) - player.currentTime <= LIVE_EDGE_THRESHOLD;
+    const distanceFromLiveEdge = seekable.end(seekable.length - 1) - player.currentTime;
+    if (!Number.isFinite(distanceFromLiveEdge)) {
+        return undefined;
+    }
+    return !player.paused && distanceFromLiveEdge <= LIVE_EDGE_THRESHOLD;
 }
 
 export function calculateEncodingType(source: TypedSource | undefined): string | null {
