@@ -36,9 +36,13 @@ export class LiveReporter {
         }
     };
 
-    private updateLiveEdge(): void {
+    private updateLiveEdge(duringAdBreakEnd = false): void {
         const isAtLiveEdge = calculateIsAtLiveEdge(this.player);
-        if (isAtLiveEdge === undefined || isAtLiveEdge === this.isAtLiveEdge || this.isInClientSideAdBreak()) {
+        if (
+            isAtLiveEdge === undefined ||
+            isAtLiveEdge === this.isAtLiveEdge ||
+            (!duringAdBreakEnd && this.isInClientSideAdBreak())
+        ) {
             return;
         }
         this.isAtLiveEdge = isAtLiveEdge;
@@ -61,16 +65,23 @@ export class LiveReporter {
         }
     };
 
+    // Changes are ignored during a client-side ad break, so re-check once it ends.
+    private readonly onAdBreakEnd = () => {
+        this.updateLiveEdge(true);
+    };
+
     private addEventListeners(): void {
         this.player.addEventListener('pause', this.onPause);
         this.player.addEventListener('playing', this.onPlaying);
         this.player.addEventListener('seeked', this.onSeeked);
+        this.player.ads?.addEventListener('adbreakend', this.onAdBreakEnd);
     }
 
     private removeEventListeners(): void {
         this.player.removeEventListener('pause', this.onPause);
         this.player.removeEventListener('playing', this.onPlaying);
         this.player.removeEventListener('seeked', this.onSeeked);
+        this.player.ads?.removeEventListener('adbreakend', this.onAdBreakEnd);
     }
 
     destroy(): void {

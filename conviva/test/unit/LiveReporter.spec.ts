@@ -13,7 +13,7 @@ class FakePlayer {
     seekableEnd: number | undefined = 104;
     currentProgramDateTime: Date | null = null;
     latency: { currentLatency: number | undefined } = { currentLatency: undefined };
-    ads: { currentAdBreak: AdBreak | null } = { currentAdBreak: null };
+    ads = new FakeAds();
     private listeners: Record<string, Listener[]> = {};
 
     get seekable() {
@@ -35,6 +35,30 @@ class FakePlayer {
 
     dispatch(type: string) {
         (this.listeners[type] ?? []).forEach((fn) => fn({ type }));
+    }
+
+    listenerCount(): number {
+        return (
+            Object.keys(this.listeners).reduce((count, type) => count + this.listeners[type].length, 0) +
+            this.ads.listenerCount()
+        );
+    }
+}
+
+class FakeAds {
+    currentAdBreak: AdBreak | null = null;
+    private listeners: Record<string, Listener[]> = {};
+
+    addEventListener(type: string, fn: Listener) {
+        (this.listeners[type] ??= []).push(fn);
+    }
+
+    removeEventListener(type: string, fn: Listener) {
+        this.listeners[type] = (this.listeners[type] ?? []).filter((l) => l !== fn);
+    }
+
+    dispatch(type: string) {
+        (this.listeners[type] ?? []).forEach((fn) => fn({ type, adBreak: this.currentAdBreak }));
     }
 
     listenerCount(): number {
@@ -163,6 +187,17 @@ describe('LiveReporter', () => {
             expect(liveEdgeReports()).toEqual([]);
         });
 
+        it('re-checks the position when a client-side ad break ends behind live', () => {
+            createReporter();
+            player.ads.currentAdBreak = { integration: 'google-ima' } as AdBreak;
+            player.currentTime = 40;
+            player.dispatch('playing');
+            player.ads.dispatch('adbreakend');
+            player.ads.currentAdBreak = null;
+            player.dispatch('playing');
+            expect(liveEdgeReports()).toEqual([true, false]);
+        });
+
         it('keeps reporting during a server-guided ad break', () => {
             player.ads.currentAdBreak = { integration: 'theoads' } as AdBreak;
             createReporter();
@@ -171,17 +206,15 @@ describe('LiveReporter', () => {
     });
 
     describe('LIVE_LATENCY', () => {
-        it('reports the latency every 5 seconds, also while paused', () => {
+        it('reports the wall clock minus the program date time every 5 seconds, also while paused', () => {
             player.currentProgramDateTime = new Date(now - 8000);
-            player.latency.currentLatency = 8;
+            player.paused = true;
+            player.latency.currentLatency = undefined;
             createReporter();
             expect(latencyReports()).toEqual([]);
 
-            vi.advanceTimersByTime(5000);
-            player.paused = true;
-            player.latency.currentLatency = 13;
-            vi.advanceTimersByTime(5000);
-            expect(latencyReports()).toEqual([8000, 13000]);
+            vi.advanceTimersByTime(10000);
+            expect(latencyReports()).toEqual([13000, 18000]);
         });
 
         it('reports nothing without a program date time', () => {
