@@ -165,8 +165,9 @@ export function calculateLiveLatency(player: ChromelessPlayer): number | undefin
     if (player.duration !== Infinity || programDateTime === undefined) {
         return undefined;
     }
-    const currentLatency = player.latency?.currentLatency;
-    return Math.round(currentLatency !== undefined ? currentLatency * 1000 : Date.now() - programDateTime);
+    // Conviva defines the latency as wall clock minus the program date time of the frame on screen. The player's
+    // currentLatency is not used: it is unavailable while paused, which would switch methods and make the value jump.
+    return Math.round(Date.now() - programDateTime);
 }
 
 export function calculateIsAtLiveEdge(player: ChromelessPlayer): boolean | undefined {

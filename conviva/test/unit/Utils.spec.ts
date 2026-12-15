@@ -80,14 +80,13 @@ describe('calculateLiveLatency', () => {
         vi.useRealTimers();
     });
 
-    it('uses the player latency in whole milliseconds', () => {
-        const player = fakePlayer({ programDateTime: new Date(now - 9000), currentLatency: 8.2346 });
-        expect(calculateLiveLatency(player)).toBe(8235);
+    it('is the wall clock minus the program date time', () => {
+        expect(calculateLiveLatency(fakePlayer({ programDateTime: new Date(now - 7500) }))).toBe(7500);
     });
 
-    it('falls back to the program date time without player latency', () => {
-        const player = fakePlayer({ programDateTime: new Date(now - 7500) });
-        expect(calculateLiveLatency(player)).toBe(7500);
+    it('ignores the player latency, which is unavailable while paused', () => {
+        const player = fakePlayer({ programDateTime: new Date(now - 9000), currentLatency: 8.2346 });
+        expect(calculateLiveLatency(player)).toBe(9000);
     });
 
     it('reports nothing for VOD or an unknown duration', () => {
