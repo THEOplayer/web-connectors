@@ -7,6 +7,17 @@ import { type ConvivaConfiguration, ConvivaHandler } from './ConvivaHandler';
 export class ConvivaConnector {
     private convivaHandler: ConvivaHandler;
 
+    /**
+     * Constructs a ConvivaConnector which reports playback of the given player to Conviva.
+     *
+     * The Conviva SDK is shared by all connectors on the page: it is initialized with the
+     * `customerKey` and options (`debug`, `gatewayUrl`) of the first connector and released
+     * when the last one is destroyed, so the configuration of connectors created while another
+     * one is alive is ignored.
+     * @param player the THEOplayer instance
+     * @param convivaMetadata object of key value pairs used to initialize the session
+     * @param convivaConfig the connector configuration, including the `customerKey`
+     */
     constructor(player: ChromelessPlayer, convivaMetadata: ConvivaMetadata, convivaConfig: ConvivaConfiguration) {
         this.convivaHandler = new ConvivaHandler(player, convivaMetadata, convivaConfig);
     }
@@ -21,7 +32,9 @@ export class ConvivaConnector {
 
     /**
      * Sets Conviva metadata on the Conviva video analytics. Use this method to set source
-     * specific metadata after setting a source to the player.
+     * specific metadata, either right after setting a source to the player or on the player's
+     * `sourcechange` event. The metadata is cleared when the next source is set. When the same
+     * source object is set again, set the metadata on the `sourcechange` event instead.
      * @param metadata object of key value pairs
      */
     setContentInfo(metadata: ConvivaMetadata): void {
