@@ -69,7 +69,10 @@ export class YospaceAdReporter {
         const activeVideoTrack = this.player.videoTracks[0];
         const activeQuality = activeVideoTrack?.activeQuality;
         if (activeQuality) {
-            this.convivaAdAnalytics.reportAdMetric(Constants.Playback.BITRATE, activeQuality.bandwidth / 1000);
+            this.convivaAdAnalytics.reportAdMetric(
+                Constants.Playback.BITRATE,
+                Math.round(activeQuality.bandwidth / 1000)
+            );
             const frameRate = (activeQuality as VideoQuality).frameRate;
             if (frameRate) {
                 this.convivaAdAnalytics.reportAdMetric(Constants.Playback.RENDERED_FRAMERATE, frameRate);
