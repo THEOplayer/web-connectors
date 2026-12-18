@@ -1,5 +1,17 @@
 # @theoplayer/conviva-connector-web
 
+## 3.4.0
+
+### ✨ Features
+
+- Bumped the Conviva JS core SDK peer dependency to 4.9.0.
+- Added reporting of the `LIVE_LATENCY` and `IS_AT_LIVE_EDGE` playback metrics for live streams.
+
+### 🐛 Issues
+
+- Fixed an issue where the duration of a preroll ad was reported to Conviva as the content length.
+- Fixed an issue where a playback failure during an ad was reported to Conviva with the ad duration as the content length.
+
 ## 3.3.3
 
 ### 🐛 Issues
