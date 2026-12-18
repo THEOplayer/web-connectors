@@ -307,15 +307,9 @@ export class ConvivaHandler {
             this.player.videoHeight
         );
         const activeVideoTrack = this.player.videoTracks.find((track) => track.enabled);
-        // At start-up the video track of an A/V stream can still be disabled until about
-        // `loadedmetadata`. Waiting for future data avoids reporting the audio bitrate first,
-        // which Conviva would count as an extra bitrate switch and could include in the
-        // session's Starting Bitrate metric.
         const activeQuality = activeVideoTrack
             ? activeVideoTrack.activeQuality
-            : this.player.readyState >= 3 /*HAVE_FUTURE_DATA*/
-              ? this.player.audioTracks.find((track) => track.enabled)?.activeQuality
-              : undefined;
+            : this.player.audioTracks.find((track) => track.enabled)?.activeQuality;
         if (activeQuality) {
             this.convivaVideoAnalytics!.reportPlaybackMetric(
                 Constants.Playback.BITRATE,

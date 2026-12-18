@@ -220,19 +220,6 @@ describe('ConvivaHandler', () => {
             expectBitrates();
         });
 
-        it('reports no audio bitrate while the player has no future data', () => {
-            (player as any).audioTracks = [audioTrack({ bandwidth: 150000 })];
-            (player as any).readyState = 2;
-            createHandler();
-            play();
-            convivaCallback();
-            expectBitrates();
-
-            (player as any).readyState = 3;
-            convivaCallback();
-            expectBitrates(150);
-        });
-
         it('reports bitrate, average bitrate and frame rate of the enabled video track', () => {
             (player as any).videoTracks = [
                 videoTrack({ bandwidth: 5000000, averageBandwidth: 4000000, frameRate: 30 })
