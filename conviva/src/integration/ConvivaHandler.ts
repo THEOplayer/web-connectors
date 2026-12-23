@@ -17,6 +17,7 @@ import {
 import type { YospaceConnector } from '@theoplayer/yospace-connector-web';
 import { CONVIVA_CALLBACK_FUNCTIONS } from './ConvivaCallbackFunctions';
 import {
+    calculateAdType,
     calculateBufferLength,
     calculateConvivaOptions,
     calculateEncodingType,
@@ -25,7 +26,8 @@ import {
     collectPlaybackConfigMetadata,
     collectPlayerInfo,
     collectAdDescriptionMetadata,
-    playerVersionAtLeast
+    playerVersionAtLeast,
+    supportsLiveMetrics
 } from '../utils/Utils';
 import { AdReporter } from './ads/AdReporter';
 import { YospaceAdReporter } from './ads/YospaceAdReporter';
@@ -33,6 +35,7 @@ import { UplynkAdReporter } from './ads/UplynkAdReporter';
 import { ErrorReportBuilder } from '../utils/ErrorReportBuilder';
 import { acquireAnalytics, releaseAnalytics } from '../utils/AnalyticsLease';
 import { THEOliveReporter } from './theolive/THEOliveReporter';
+import { LiveReporter } from './live/LiveReporter';
 
 enum CustomConstants {
     ENCODING_TYPE = 'encoding_type'
@@ -72,9 +75,11 @@ export class ConvivaHandler {
     private THEOliveReporter: THEOliveReporter | undefined;
     private yospaceAdReporter: YospaceAdReporter | undefined;
     private uplynkAdReporter: UplynkAdReporter | undefined;
+    private liveReporter: LiveReporter | undefined;
 
     private currentSource: SourceDescription | undefined;
     private playbackRequested: boolean = false;
+    private contentMetadataPending: boolean = false;
 
     private yospaceConnector: YospaceConnector | undefined;
 
@@ -262,6 +267,7 @@ export class ConvivaHandler {
         this.player.addEventListener('currentsourcechange', this.onCurrentSourceChange);
         this.player.addEventListener('ended', this.onEnded);
         this.player.addEventListener('durationchange', this.onDurationChange);
+        this.player.addEventListener('timeupdate', this.onTimeUpdate);
         this.player.addEventListener('destroy', this.onDestroy);
 
         document.addEventListener('visibilitychange', this.onVisibilityChange);
@@ -288,6 +294,7 @@ export class ConvivaHandler {
         this.player.removeEventListener('currentsourcechange', this.onCurrentSourceChange);
         this.player.removeEventListener('ended', this.onEnded);
         this.player.removeEventListener('durationchange', this.onDurationChange);
+        this.player.removeEventListener('timeupdate', this.onTimeUpdate);
         this.player.removeEventListener('destroy', this.onDestroy);
 
         document.removeEventListener('visibilitychange', this.onVisibilityChange);
@@ -340,6 +347,9 @@ export class ConvivaHandler {
             }
             this.convivaVideoAnalytics!.reportPlaybackRequested(this.convivaMetadata);
             this.reportMetadata();
+            if (supportsLiveMetrics()) {
+                this.liveReporter = new LiveReporter(this.player, this.convivaVideoAnalytics!);
+            }
         }
     }
 
@@ -372,20 +382,39 @@ export class ConvivaHandler {
             ...collectPlaybackConfigMetadata(this.player),
             ...collectAdDescriptionMetadata(this.player)
         };
-        // Do not override the `isLive` value if already set by the consumer, as the value
-        // is read-only for a given session.
-        if (!this.customMetadata[Constants.IS_LIVE] && !this.convivaMetadata[Constants.IS_LIVE]) {
-            // Only pass `isLive` property if we have a valid duration
-            const streamType = calculateStreamType(this.player);
-            if (streamType) {
-                metadata[Constants.IS_LIVE] = streamType;
+        // While an ad is routed, `player.duration` is the ad's, so neither the content length
+        // nor the stream type may be derived from it.
+        if (this.isClientSideAdActive()) {
+            this.contentMetadataPending = true;
+        } else {
+            this.contentMetadataPending = false;
+            // Do not override the `isLive` value if already set by the consumer, as the value
+            // is read-only for a given session.
+            if (!this.customMetadata[Constants.IS_LIVE] && !this.convivaMetadata[Constants.IS_LIVE]) {
+                // Only pass `isLive` property if we have a valid duration
+                const streamType = calculateStreamType(this.player);
+                if (streamType) {
+                    metadata[Constants.IS_LIVE] = streamType;
+                }
+            }
+            // Only pass a finite duration value, never NaN or Infinite.
+            if (isFinite(this.player.duration)) {
+                metadata[Constants.DURATION] = this.player.duration;
             }
         }
-        // Only pass a finite duration value, never NaN or Infinite.
-        if (isFinite(this.player.duration)) {
-            metadata[Constants.DURATION] = this.player.duration;
-        }
         this.updateContentInfo(metadata);
+    }
+
+    private isClientSideAdActive(): boolean {
+        const ads = this.player.ads;
+        if (!ads?.playing) {
+            return false;
+        }
+        // Without a break, `playing` means the ad player is already routed. With one, only
+        // client-side breaks make `player.duration` the ad's; server-side breaks keep the
+        // stream's duration.
+        const adBreak = ads.currentAdBreak;
+        return adBreak == null || calculateAdType(adBreak) !== Constants.AdType.SERVER_SIDE;
     }
 
     private readonly onPlaying = () => {
@@ -416,7 +445,12 @@ export class ConvivaHandler {
 
     private readonly onError = (errorEvent: ErrorEvent) => {
         const metadata: ConvivaMetadata = {};
-        if (Number.isNaN(this.player.duration)) {
+        if (
+            Number.isNaN(this.player.duration) ||
+            (this.isClientSideAdActive() &&
+                this.customMetadata[Constants.DURATION] == null &&
+                this.convivaMetadata[Constants.DURATION] == null)
+        ) {
             metadata[Constants.DURATION] = -1;
         }
         const error = errorEvent.errorObject;
@@ -498,6 +532,16 @@ export class ConvivaHandler {
         this.appMetadata = this.upcomingSource === this.player.source ? (this.upcomingAppMetadata ?? {}) : {};
         this.upcomingAppMetadata = undefined;
         this.upcomingSource = undefined;
+        this.contentMetadataPending = false;
+    };
+
+    private readonly onTimeUpdate = () => {
+        // A content `timeupdate` is the first signal that content is routed and progressing:
+        // ad integrations can dispatch `playing` and even `adbreakend` while the ad player
+        // still owns playback and `duration`.
+        if (this.contentMetadataPending && this.playbackRequested && !this.isClientSideAdActive()) {
+            this.reportMetadata();
+        }
     };
 
     private readonly onCurrentSourceChange = (event: CurrentSourceChangeEvent) => {
@@ -531,14 +575,18 @@ export class ConvivaHandler {
     };
 
     private releaseSession(): void {
+        this.contentMetadataPending = false;
+
         this.adReporter?.destroy();
         this.uplynkAdReporter?.destroy();
         this.yospaceAdReporter?.destroy();
         this.THEOliveReporter?.destroy();
+        this.liveReporter?.destroy();
         this.adReporter = undefined;
         this.uplynkAdReporter = undefined;
         this.yospaceAdReporter = undefined;
         this.THEOliveReporter = undefined;
+        this.liveReporter = undefined;
 
         this.convivaAdAnalytics?.release();
         this.convivaVideoAnalytics?.release();
