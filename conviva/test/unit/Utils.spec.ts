@@ -1,11 +1,41 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ChromelessPlayer, Interstitial } from 'theoplayer';
+import type { ChromelessPlayer, Interstitial, TypedSource } from 'theoplayer';
 import {
+    calculateEncodingType,
     calculateIsAtLiveEdge,
     calculateLiveLatency,
     isPastInterstitial,
-    supportsLiveMetrics
+    supportsLiveMetrics,
+    versionAtLeast
 } from '../../src/utils/Utils';
+
+describe('calculateEncodingType', () => {
+    it.each([
+        ['application/vnd.apple.mpegurl', 'HLS'],
+        ['application/x-mpegurl', 'HLS'],
+        ['application/x-mpegURL', 'HLS'],
+        ['application/vnd.apple.mpegURL', 'HLS'],
+        ['application/dash+xml', 'DASH'],
+        ['APPLICATION/DASH+XML', 'DASH'],
+        ['application/vnd.theo.hesp+json', 'HESP'],
+        ['application/unknown', null],
+        [undefined, null]
+    ])('maps MIME type %s to %s', (type, expected) => {
+        expect(calculateEncodingType({ type } as TypedSource)).toBe(expected);
+    });
+});
+
+describe('versionAtLeast', () => {
+    it.each([
+        ['8.12.0', false],
+        ['10.0.1', false],
+        ['10.1.0', true],
+        ['10.14.0', true],
+        ['11.16.1', true]
+    ])('checks whether version %s is at least 10.1', (versionString, expected) => {
+        expect(versionAtLeast(versionString, 10, 1)).toBe(expected);
+    });
+});
 
 function interstitial(startTime: number, duration: number | undefined): Interstitial {
     return { startTime, duration } as Interstitial;

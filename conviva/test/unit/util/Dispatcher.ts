@@ -14,4 +14,8 @@ export class Dispatcher {
     dispatch(type: string, event?: unknown) {
         (this.listeners[type] ?? []).forEach((fn) => fn(event));
     }
+
+    listenerCount(type: string): number {
+        return (this.listeners[type] ?? []).length;
+    }
 }
