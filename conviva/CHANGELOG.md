@@ -1,5 +1,23 @@
 # @theoplayer/conviva-connector-web
 
+## 3.4.0
+
+### ✨ Features
+
+- Bumped the Conviva JS core SDK peer dependency to 4.9.0.
+- Added reporting of the `LIVE_LATENCY` and `IS_AT_LIVE_EDGE` playback metrics for live streams.
+
+### 🐛 Issues
+
+- Fixed an issue where no bitrate was reported to Conviva for audio-only streams, or a wrong one after the video track was disabled through the player API.
+- Fixed an issue where a temporary manifest outage was reported to Conviva as a fatal playback error. Manifest and segment loading errors are now reported to Conviva as warnings.
+- Fixed an issue where content metadata set right after setting a source was discarded.
+- Fixed an issue where the encoding type was not reported to Conviva for HLS sources whose MIME type used capital letters, such as `application/x-mpegURL`.
+- Fixed an issue where destroying one Conviva connector stopped Conviva reporting for the other players on the page.
+- Fixed an issue where a stream URL set with `setContentInfo` was replaced by the player's source URL.
+- Fixed an issue where the duration of a preroll ad was reported to Conviva as the content length.
+- Fixed an issue where a playback failure during an ad was reported to Conviva with the ad duration as the content length.
+
 ## 3.3.3
 
 ### 🐛 Issues
